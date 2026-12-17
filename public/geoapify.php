@@ -7,10 +7,10 @@ if($_SERVER['REQUEST_METHOD']!=='POST')stop(405,'Gunakan POST.');
 $q=post('q');
 if(mb_strlen($q)<3||mb_strlen($q)>200||preg_match('~https?://|^[-+\d., ]+$~i',$q))stop(400,'Gunakan nama daerah atau patokan umum.');
 $key=getenv('SGM_GEO_KEY');
-if(!$key)stop(503,'Pencarian alamat belum dikonfigurasi. Gunakan koordinat pin.');
+if(!$key)stop(503,'Geoapify belum aktif.');
 $breaker=hash('sha256','geo-errors');
 if(sql('SELECT hits FROM sgm_limits WHERE bucket=? AND expires>UNIX_TIMESTAMP()',[$breaker])->fetchColumn()>=3)stop(503,'Layanan dijeda. Gunakan koordinat atau coba lagi nanti.');
-if(!limitHit('geo'.$ip,30,60)||!limitHit('global',4,1)||!limitHit('day'.date('Ymd'),$cfg['budget'],86400))stop(429,'Batas pencarian tercapai. Gunakan koordinat pin.');
+if(!limitHit('geo'.$ip,30,60)||!limitHit('global',2,1)||!limitHit('day'.date('Ymd'),$cfg['budget'],86400))stop(429,'Batas pencarian tercapai. Gunakan koordinat pin.');
 session_write_close();
 
 try{
@@ -24,5 +24,6 @@ try{
  audit('provider_'.(int)$code);
  stop(...geocodeError($code));
 }
+
 
 

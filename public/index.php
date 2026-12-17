@@ -23,11 +23,11 @@ if($user)require __DIR__.'/../src/workspace.php';
 <?php if($user):?>
 <nav><?php foreach(['search'=>'Cari lokasi','bulk'=>'Impor','master'=>'Master DC/CP'] as $k=>$v):if($k==='bulk'&&!$bulk)continue;?>
 <a href="?tab=<?=$k?>" <?=$tab===$k?'aria-current="page"':''?>><svg viewBox="0 0 24 24" aria-hidden="true"><path d="<?=match($k){'search'=>'M17 10a7 7 0 1 1-14 0 7 7 0 1 1 14 0M15 15l6 6','bulk'=>'M12 16V3m-6 6 6-6 6 6M3 15v6h18v-6',default=>'M3 21V9l9-6 9 6v12H3M9 21v-8h6v8'}?>"/></svg><?=$v?></a>
-<?php endforeach;?></nav>
+<?php endforeach;if(getenv("SGM_DEMO")==="1"):?><a class="portal" href="candidate.php">Simulasi kandidat</a><?php endif;?></nav>
 <form method="post"><?php token('logout')?><button class="ghost">Keluar</button></form>
 <?php endif;?></aside>
 <main>
-<header><b>RUANG HR</b><span>Beta privat · v0.3.0</span></header>
+<header><b>RUANG HR</b><span>Beta privat · v0.4.0 RC</span></header>
 <?php if($error):?><p role="alert" class="error"><?=e($error)?></p><?php endif;?>
 <?php if(!$user):?>
 <h1>Masuk ke ruang HR</h1>
@@ -57,7 +57,7 @@ field('payload',$payload);field('sig',hash_hmac('sha256',$payload,$_SESSION['sig
 <?php endif;else:?>
 <div class="split"><section>
 <h2>Domisili kandidat</h2>
-<p>Gunakan patokan umum. Pencarian alamat dikirim ke Geoapify. Hindari alamat rumah lengkap.</p>
+<p>Gunakan patokan umum. Jika aktif, Geoapify menerima teks pencarian. Hindari alamat rumah lengkap.</p>
 <form method="post"><?php token('preview')?>
 <label for="addressInput">Alamat, koordinat atau tautan Maps</label>
 <input id="addressInput" name="location" maxlength="1500" required autocomplete="off" placeholder="Misalnya Cengkareng" aria-describedby="hint" value="<?=e(post('location'))?>">
@@ -66,7 +66,7 @@ field('payload',$payload);field('sig',hash_hmac('sha256',$payload,$_SESSION['sig
 <div id="selectedLocation" role="status"></div>
 <small id="hint">Ketik minimal 3 karakter lalu pilih saran. Untuk input manual, salin pin dalam format lintang, bujur.</small>
 <button id="preview">Periksa lokasi →</button></form>
-<small><a href="https://www.geoapify.com/" rel="noreferrer" target="_blank">Powered by Geoapify</a> · <a href="https://www.openstreetmap.org/copyright" rel="noreferrer" target="_blank">© OpenStreetMap contributors</a></small>
+<small><a href="https://www.geoapify.com/" rel="noreferrer" target="_blank">Powered by Geoapify</a> · <a href="https://www.geonames.org/">GeoNames CC BY 4.0</a> · <a href="https://www.openstreetmap.org/copyright" rel="noreferrer" target="_blank">© OpenStreetMap contributors</a></small>
 </section>
 <section id="review"><h2><?=$pin?'Tinjau titik domisili':'Cara memilih lokasi'?></h2>
 <?php if($pin):?>
@@ -94,3 +94,4 @@ Jarak jalan <b><?=$dc['road']===null?'tidak tersedia':number_format($dc['road'],
 </section><?php endforeach;?></div><?php endif;endif;?></article>
 <?php endforeach;endif;?>
 </main></body></html>
+

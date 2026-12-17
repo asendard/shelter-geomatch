@@ -74,3 +74,14 @@ details{border-top:1px solid var(--line);margin-top:12px}
  main button{width:100%}
 }
 @media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+.candidate main{max-width:580px}
+.candidate button{min-height:50px;width:100%;margin:8px 0}
+.candidate #gps{background:white;color:var(--teal);border:1px solid var(--teal)}
+.candidate a{display:inline-block;padding:12px 0}
+nav a.portal{margin-top:20px;border:1px solid #7190ab}
+@media(max-width:1023px){nav{flex-wrap:wrap}nav a.portal{flex-basis:100%;margin-top:4px}}
+.address-option{min-height:48px}
+#addressSuggestions:not(:empty){margin:8px 0;border:1px solid var(--line);border-radius:9px;padding:6px}
+#addressSuggestions button{margin:0}
+#addressSuggestions p{margin:6px}
+#map .leaflet-control-attribution{font-size:12px;max-width:100%}

@@ -14,7 +14,7 @@ $https=isset($_SERVER['HTTPS']) && $_SERVER['HTTPS']!=='off';
 if(!$https && !in_array($_SERVER['REMOTE_ADDR'],['127.0.0.1','::1'])) stop(403,'Gunakan HTTPS.');
 header("Content-Security-Policy: default-src 'self'; img-src 'self' data: https://tile.openstreetmap.org; object-src 'none'; base-uri 'none'; frame-ancestors 'none'; form-action 'self'");
 header('Referrer-Policy: strict-origin');
-header('Permissions-Policy: camera=(), microphone=(), geolocation=()');
+header('Permissions-Policy: camera=(), microphone=(), geolocation=(self)');
 header('X-Content-Type-Options: nosniff');
 header('X-Frame-Options: DENY');
 ini_set('session.use_strict_mode','1');
@@ -60,5 +60,6 @@ $role=$user['role']??'';
 $edit=in_array($role,['it_admin','hr_lead'],true);
 $bulk=in_array($role,['hr_staff','hr_lead'],true);
 if(($action==='save'&&!$edit)||($action==='bulk'&&!$bulk)||($action==='export'&&$role!=='hr_lead')) stop(403,'Akses ditolak.');
+
 
 

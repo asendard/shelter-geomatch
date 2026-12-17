@@ -4,7 +4,7 @@ function getJson(string $url): array {
     curl_setopt_array($ch,[
         CURLOPT_RETURNTRANSFER=>true, CURLOPT_TIMEOUT=>4, CURLOPT_CONNECTTIMEOUT=>3,
         CURLOPT_FOLLOWLOCATION=>false, CURLOPT_PROTOCOLS=>CURLPROTO_HTTP|CURLPROTO_HTTPS,
-        CURLOPT_USERAGENT=>'ShelterGeoMatch/0.3.0'
+        CURLOPT_USERAGENT=>'ShelterGeoMatch/0.4.0'
     ]);
     $body=curl_exec($ch);
     $status=curl_getinfo($ch,CURLINFO_HTTP_CODE);
@@ -27,4 +27,5 @@ function geocodeError(int $code):array {
         default=>[502,'Layanan lokasi tidak tersedia. Gunakan koordinat.']
     };
 }
+
 
