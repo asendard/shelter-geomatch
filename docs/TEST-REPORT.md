@@ -1,3 +1,15 @@
+# QA v0.4.0 RC · 18 Desember 2026
+
+- PASS regresi 5, geospasial 27, provider 8 dan kontrak matrix 2. Lint PHP dan JS. Uji reservasi kredit pada MySQL dalam transaksi yang di-rollback.
+- PASS Edge Playwright pada DB QA terpisah. Cengkareng Jakarta, Cipinang, Tebet, Kalibata dan Palmerah menampilkan pilihan GeoNames nyata dengan koordinat. Respons sukses Geoapify disimulasikan terpisah. Sesi, CSRF, hak tiga peran, impor CSV/XLSX, ekspor, lockout, marker, cakupan 3/4, data master simulasi dan portal kandidat lulus. GPS simulasi browser, keyboard, 320, 360, 390, 768 dan 1366 px. Axe sampel hasil 360 dan 1366 tanpa temuan pada aturan yang diperiksa. Tile OSM nyata dimuat pada pengujian TEST_TILES=1. [Desktop](ui-1366.png) dan [kandidat](candidate.png).
+- PASS PowerShell baru -Check untuk kedua DB, DPAPI dengan nilai acak terisolasi. XAMPP memuat OpenSSL di php.ini baris 932 dan 974. Global tidak diubah.
+- FAIL awal teratasi. Presisi koordinat panjang hilang saat implode lalu perbandingan strict menolak konfirmasi. pinText menjaga round trip JSON.
+- BLOCKED autentikasi live Geoapify. Sebelum perubahan, DB demo tidak memiliki bucket global atau audit provider. Server lama tidak mengirim bukti kesalahan provider. CLI PHP mencapai API lewat TLS dan menerima 401 tanpa kunci. Ini tidak membuktikan masalah kuota, kunci atau browser di sesi lama. Skrip lama hanya mewarisi environment saat server dimulai. Kunci yang pernah terbuka tidak dibaca, diuji atau dicetak. Kunci baru belum tersedia.
+- NOT TESTED akun Geoapify nyata, GPS fisik, OSRM live, kegagalan tile di jaringan putus, uji beban, staging dan UAT. Gunakan prosedur reproduksi di bawah ditambah php tests/budget.php melalui tests/run.ps1 pada DB kosong baru. Uji akses jaringan peta hanya dengan TEST_TILES=1.
+
+## Arsip pengujian sebelumnya
+
+
 # QA v0.3.0 · 17 Desember 2026
 PASS berarti dijalankan dan sesuai harapan. FAIL menyatakan hasil aktual menyimpang. BLOCKED berarti prasyarat belum tersedia. NOT TESTED berarti belum dijalankan.
 
@@ -35,3 +47,4 @@ php setup.php demo
 .\tests\run.ps1
 ```
 Skrip membuat akun acak pada skema QA, menjalankan server sementara port 8037 dengan provider mati, memperbarui screenshot sintetis dan menutup server. Jangan gunakan akun atau data produksi.
+

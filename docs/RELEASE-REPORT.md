@@ -1,3 +1,16 @@
+# Shelter GeoMatch v0.4.0 RC · 18 Desember 2026
+
+**GO lokal untuk simulasi HR dan kandidat. NO-GO staging eksternal, pilot dan produksi.** Rp0. Tidak ada target hosting berizin. Tidak ada tag atau URL deployment. Rekomendasi VM privat IT dengan PHP-FPM dan MySQL tanpa biaya tambahan hanya setelah konfirmasi kapasitas dan otorisasi.
+
+- SGM-017/018. Pencarian lima wilayah bekerja dari data GeoNames publik. Server Windows memuat konfigurasi baru DPAPI setiap restart. Kunci lama diabaikan. Pemilik akun wajib mencabut kunci lama dan memasukkan pengganti lokal. Belum ada bukti sukses live Geoapify.
+- SGM-019. sgm_operational terpisah, 32 nama asli, 1 pasangan koordinat tersimpan, 0 terverifikasi. 15 tautan memiliki pin eksplisit termasuk satu pin awal. 17 perlu input manual. Semua perlu penilaian HR, termasuk kecocokan nama tempat. Lihat storage/review.json dan storage/review-summary.csv lokal yang tidak masuk Git. Tidak ada verifikasi otomatis. Migrasi 001 tetap, tanpa DDL tambahan untuk database lama.
+- SGM-020 sampai 023. Peta interaktif OSM diuji di demo. Route Matrix opsional dibatasi untuk demo dan tujuan dekat, OSRM privat tetap didukung. Kegagalan atau kuota habis mengembalikan Haversine. Kredit aplikasi dihitung per DB. Saran wilayah dan simulasi kandidat tidak memerlukan kunci. Portal hanya untuk sesi demo terautentikasi, tanpa catatan lamaran permanen.
+- SGM-024/025. [Bukti QA](TEST-REPORT.md). [Deployment](DEPLOY.md). Backup dan rollback skema terpisah mengikuti [RUNBOOK](RUNBOOK.md). Tidak ada perubahan PHP global.
+
+Backlog prioritas berikutnya adalah rotasi dan pengujian live provider, pembuktian semua pin, audit akses/retensi dan privasi, GPS perangkat fisik, UAT HR, otorisasi jaringan dan hosting. G1–G8 memiliki bukti lokal terbatas. G9–G14 belum lengkap. Gate produksi tetap tertutup.
+
+## Arsip v0.3
+
 # Shelter GeoMatch v0.3.0 · 17 Desember 2026
 
 **GO untuk demo HR lokal sintetis. NO-GO untuk deployment eksternal, pilot nyata dan produksi.** Tidak ada URL staging atau tag rilis eksternal. Bukti di [TEST-REPORT](TEST-REPORT.md). Lihat [DEPLOY](DEPLOY.md) sebelum memberi persetujuan.
@@ -26,3 +39,4 @@
 3. Lengkapi peta jalan yang disetujui, pin geser, opsi GPS, peringatan area, filter klien, deteksi duplikat, CRUD dan riwayat master, skema multi-klien/posisi, laporan audit dan snapshot setelah persetujuan penyimpanan. Pertimbangkan provider tambahan, retry, pengaturan kuota dan telemetry agregat.
 4. Portal kandidat demonstrasi ditunda hingga validasi P0 selesai. Pengajuan publik perlu consent, undangan, idempotensi, retensi, kontrol penyalahgunaan serta persetujuan. Tidak ada aturan usia.
 5. Uji Lighthouse, pembaca layar, perangkat nyata, lintas browser, file kompleks dan TLS. Lanjutkan ekspor XLSX, antrean massal, SSO/2FA, CI/CD dan integrasi lanjutan sesuai PRD.
+
