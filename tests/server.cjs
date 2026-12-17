@@ -4,7 +4,7 @@ const env={...process.env};
 delete env.SGM_NEW_PASSWORD;
 delete env.SGM_GEO_KEY;
 delete env.OSRM_BASE_URL;
-delete env.SGM_TILES;
+env.SGM_TILES=env.TEST_TILES==='1'?'1':'0';
 const server=spawn('php',['-d','display_errors=0','-d','upload_max_filesize=5M','-S','127.0.0.1:8037','-t','public'],{env,windowsHide:true,stdio:['ignore','ignore','pipe']});
 (async()=>{
  try{
@@ -18,4 +18,5 @@ const server=spawn('php',['-d','display_errors=0','-d','upload_max_filesize=5M',
   process.exitCode=run.status??1;
  }finally{server.kill()}
 })().catch(()=>{process.exitCode=1});
+
 

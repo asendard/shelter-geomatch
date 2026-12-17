@@ -9,8 +9,11 @@ try {
   php setup.php user "$env:TEST_NAME$role" $role
   if($LASTEXITCODE){throw 'User QA gagal'}
  }
+ php tests/budget.php
+ if($LASTEXITCODE){throw "Budget gagal"}
  php tests/xlsx.php
  node tests/server.cjs
  if($LASTEXITCODE){throw 'UI gagal'}
 } finally { Remove-Item Env:SGM_NEW_PASSWORD -ErrorAction SilentlyContinue }
+
 

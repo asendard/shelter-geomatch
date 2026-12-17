@@ -15,8 +15,8 @@ if($user)require __DIR__.'/../src/workspace.php';
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex,nofollow"><meta name="description" content="Shelter GeoMatch • Rekomendasi lokasi penempatan kerja">
 <title>Shelter GeoMatch · Ruang HR</title>
-<link rel="icon" href="pin.svg"><link rel="stylesheet" href="leaflet.css"><link rel="stylesheet" href="style.css">
-<script defer src="leaflet.js"></script><script defer src="autocomplete.js"></script></head>
+<link rel="icon" href="pin.svg"><link rel="stylesheet" href="leaflet.css"><link rel="stylesheet" href="style.css?v=040">
+<script defer src="leaflet.js"></script><script defer src="autocomplete.js?v=040"></script></head>
 <body class="<?=$user?'app':'login'?>">
 <aside><div class="brand"><img width="34" src="pin.svg" alt="">Shelter <b>GeoMatch</b></div>
 <p lang="en">Find the right place for the right people.</p>
@@ -61,7 +61,7 @@ field('payload',$payload);field('sig',hash_hmac('sha256',$payload,$_SESSION['sig
 <form method="post"><?php token('preview')?>
 <label for="addressInput">Alamat, koordinat atau tautan Maps</label>
 <input id="addressInput" name="location" maxlength="1500" required autocomplete="off" placeholder="Misalnya Cengkareng" aria-describedby="hint" value="<?=e(post('location'))?>">
-<input type="hidden" id="selectedCoordinates" name="coordinates" value="<?=$pin?e(implode(',',$pin)):''?>">
+<input type="hidden" id="selectedCoordinates" name="coordinates" value="<?=$pin?e(pinText($pin)):''?>">
 <div id="addressSuggestions" aria-live="polite"></div>
 <div id="selectedLocation" role="status"></div>
 <small id="hint">Ketik minimal 3 karakter lalu pilih saran. Untuk input manual, salin pin dalam format lintang, bujur.</small>
@@ -72,8 +72,8 @@ field('payload',$payload);field('sig',hash_hmac('sha256',$payload,$_SESSION['sig
 <?php if($pin):?>
 <div id="map" data-tiles="<?=(int)$tiles?>" data-pin="<?=e(json_encode($pin))?>" data-sites="<?=e(json_encode(array_map(fn($d)=>[(float)$d['lat'],(float)$d['lon']],$results[0]['data']['rows']??[])))?>"></div>
 <small id="mapInfo"><?=$tiles?'Peta jalan · OpenStreetMap':'Diagram posisi relatif · Peta jalan dinonaktifkan'?></small>
-<p><?=e(implode(', ',$pin))?> · <?php maps('https://www.google.com/maps/search/?api=1&query='.implode(',',$pin),'Cek pin')?></p>
-<?php if(!$results):?><form method="post"><?php token('search');field('coordinates',implode(',',$pin));field('location',post('location'));?>
+<p><?=e(implode(', ',$pin))?> · <?php maps('https://www.google.com/maps/search/?api=1&query='.pinText($pin),'Cek pin')?></p>
+<?php if(!$results):?><form method="post"><?php token('search');field('coordinates',pinText($pin));field('location',post('location'));?>
 <button>Konfirmasi dan cari</button></form><?php endif;?>
 <?php else:?>
 <ol><li>Pilih patokan di dekat domisili.</li><li>Periksa titik dan konfirmasi lokasi.</li><li>Bandingkan hingga tiga DC/CP terdekat.</li></ol>
@@ -94,4 +94,6 @@ Jarak jalan <b><?=$dc['road']===null?'tidak tersedia':number_format($dc['road'],
 </section><?php endforeach;?></div><?php endif;endif;?></article>
 <?php endforeach;endif;?>
 </main></body></html>
+
+
 

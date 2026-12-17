@@ -3,6 +3,7 @@ function point($a,$b): ?array { if(!is_numeric($a)||!is_numeric($b))return null;
 function inIndonesia(?array $p):bool {
  return $p && $p[0]>=-11.5 && $p[0]<=6.5 && $p[1]>=94.5 && $p[1]<=141.5;
 }
+function pinText(array $p):string { return implode(",",array_map(fn($v)=>json_encode($v,JSON_THROW_ON_ERROR),$p)); }
 function parsePoint(string $s):?array {
  $s=trim($s);
  $n='(-?\d+(?:\.\d+)?)';
@@ -67,6 +68,7 @@ function suggestions(array $data):array{
  }
  return array_slice($out,0,5);
 }
+
 
 
 

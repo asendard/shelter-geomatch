@@ -13,7 +13,7 @@ if($action==='check'){
 if($action==='simulate'){
  $pin=$_SESSION['candidate_pin']??null;
  unset($_SESSION['candidate_pin']);
- if(!$pin||post('pin')!==implode(',',$pin))$error='Periksa ulang lokasi sebelum melanjutkan.';
+ if(!$pin||post('pin')!==pinText($pin))$error='Periksa ulang lokasi sebelum melanjutkan.';
  else{
   $match=rankDC($pin,sql('SELECT * FROM dc')->fetchAll(),['routing'=>'']);
   $done=true;
@@ -23,7 +23,7 @@ if($action==='simulate'){
 <!doctype html><html lang="id"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Simulasi kandidat · Shelter GeoMatch</title>
-<link rel="stylesheet" href="style.css"><script defer src="autocomplete.js"></script>
+<link rel="stylesheet" href="style.css?v=040"><script defer src="autocomplete.js?v=040"></script>
 </head><body class="candidate"><main>
 <header><b>Shelter GeoMatch</b><a href="/">Ruang HR</a></header>
 <strong class="demo">Simulasi kandidat</strong>
@@ -38,7 +38,7 @@ if($action==='simulate'){
 <p><?=esc(post('location'))?></p>
 <p>Titik perkiraan <?=esc(implode(', ',$pin))?></p>
 <form method="post"><input type="hidden" name="csrf" value="<?=$csrf?>">
-<input type="hidden" name="pin" value="<?=esc(implode(',',$pin))?>">
+<input type="hidden" name="pin" value="<?=esc(pinText($pin))?>">
 <button name="action" value="simulate">Ya, kirim simulasi</button></form>
 <a href="candidate.php">Ubah lokasi</a>
 <?php else:?>
@@ -59,3 +59,5 @@ if($action==='simulate'){
 </form>
 <small>Data wilayah dari <a href="https://www.geonames.org/">GeoNames</a> · CC BY 4.0</small>
 <?php endif;?></section></main></body></html>
+
+
