@@ -18,10 +18,10 @@ header('Permissions-Policy: camera=(), microphone=(), geolocation=()');
 header('X-Content-Type-Options: nosniff');
 header('X-Frame-Options: DENY');
 ini_set('session.use_strict_mode','1');
-session_name('sgm');
+require __DIR__.'/db.php';
+session_name('sgm'.substr(hash('sha256',$cfg['dsn']),0,12));
 session_start(['cookie_secure'=>$https,'cookie_httponly'=>true,'cookie_samesite'=>'Strict','use_only_cookies'=>1]);
 header('Cache-Control: no-store');
-require __DIR__.'/db.php';
 if((getenv('SGM_DEMO')==='1')!==str_starts_with(sql('SELECT DATABASE()')->fetchColumn(),'sgm_demo')) stop(503,'Periksa mode database.');
 function post($key){return is_string($_POST[$key]??null)?trim($_POST[$key]):'';}
 function audit($event,$id=null){sql('INSERT INTO sgm_audit(actor,event,dc_id) VALUES(?,?,?)',[$_SESSION['uid']??null,$event,$id]);}
@@ -46,6 +46,7 @@ if($_SERVER['REQUEST_METHOD']==='POST'){
   if(!limitHit('login'.$ip,15,600)||!limitHit('account'.$name,5,600)) stop(429,'Coba lagi dalam 10 menit.');
   $u=sql('SELECT * FROM sgm_users WHERE BINARY username=? AND active=1',[$name])->fetch();
   if($u && is_string($_POST['password']??null) && password_verify($_POST['password'],$u['digest'])){
+   sql('UPDATE sgm_limits SET hits=GREATEST(0,hits-1) WHERE bucket=?',[hash('sha256','login'.$ip)]);
    session_regenerate_id(true);
    $_SESSION=['uid'=>$u['id'],'seen'=>time()];
    sql('DELETE FROM sgm_limits WHERE bucket=?',[hash('sha256','account'.$name)]);
@@ -59,3 +60,5 @@ $role=$user['role']??'';
 $edit=in_array($role,['it_admin','hr_lead'],true);
 $bulk=in_array($role,['hr_staff','hr_lead'],true);
 if(($action==='save'&&!$edit)||($action==='bulk'&&!$bulk)||($action==='export'&&$role!=='hr_lead')) stop(403,'Akses ditolak.');
+
+

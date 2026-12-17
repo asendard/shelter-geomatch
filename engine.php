@@ -18,7 +18,7 @@ function parsePoint(string $s):?array {
 }
 
 function km(array $a,array $b): float { $x=deg2rad($b[0]-$a[0]);$y=deg2rad($b[1]-$a[1]);$h=sin($x/2)**2+cos(deg2rad($a[0]))*cos(deg2rad($b[0]))*sin($y/2)**2;return 12742.0176*asin(sqrt(min(1,max(0,$h)))); }
-function getJson(string $url): array { $ch=curl_init($url);curl_setopt_array($ch,[CURLOPT_RETURNTRANSFER=>true,CURLOPT_TIMEOUT=>4,CURLOPT_CONNECTTIMEOUT=>4,CURLOPT_FOLLOWLOCATION=>false,CURLOPT_USERAGENT=>'ShelterGeoMatch/0.3.0']);$s=curl_exec($ch);$code=curl_getinfo($ch,CURLINFO_HTTP_CODE);curl_close($ch);if($code!==200||!is_string($s))throw new RuntimeException('Layanan lokasi tidak tersedia.',(int)$code);return json_decode($s,true,512,JSON_THROW_ON_ERROR); }
+require_once __DIR__.'/src/provider.php';
 function rankDC(array $p,array $rows,array $cfg):array {
  $active=array_filter($rows,fn($r)=>($r['is_active']??1)==1);
  $all=[];
@@ -65,4 +65,5 @@ function suggestions(array $data):array{
  }
  return array_slice($out,0,5);
 }
+
 
