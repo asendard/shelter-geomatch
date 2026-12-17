@@ -1,0 +1,13 @@
+.env*
+!.env.example
+/storage/
+/vendor/
+/uploads/
+/master.csv
+/*.jpg
+/*.webp
+/*.png
+*.bak
+*.log
+*.sql.gz
+/node_modules/
