@@ -12,7 +12,7 @@ if($op==='migrate'){
 }elseif($op==='user'){
  $pass=getenv('SGM_NEW_PASSWORD');
  if(!preg_match('/^[a-z0-9_.-]{3,64}$/iD',$argv[2]??'') || !in_array($argv[3]??'',['hr_staff','hr_lead','it_admin'],true) || strlen($pass)<12 || strlen($pass)>72) exit("Periksa nama, peran dan sandi 12–72 byte.\n");
- sql('INSERT INTO sgm_users(username,digest,role) VALUES(?,?,?)',[$argv[2],password_hash($pass,PASSWORD_DEFAULT),$argv[3]]);
+ sql('INSERT INTO sgm_users(username,digest,role) VALUES(?,?,?)',[strtolower($argv[2]),password_hash($pass,PASSWORD_DEFAULT),$argv[3]]);
 }elseif(in_array($op,['demo','master'],true)){
  $demo=$op==='demo';
  if($demo !== (getenv('SGM_DEMO')==='1') || $demo !== str_starts_with(sql('SELECT DATABASE()')->fetchColumn(),'sgm_demo') || sql('SELECT COUNT(*) FROM dc')->fetchColumn()) exit("Periksa mode dan gunakan tabel kosong.\n");
@@ -25,3 +25,4 @@ if($op==='migrate'){
  $db->commit();
 }else exit("migrate | user nama peran | demo | master\n");
 echo "OK\n";
+
