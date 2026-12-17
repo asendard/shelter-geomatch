@@ -1,24 +1,96 @@
 <?php
-session_start();require __DIR__.'/engine.php';$cfg=require __DIR__.'/config.php';
-function e($s){return htmlspecialchars((string)$s,ENT_QUOTES,'UTF-8');}
-$_SESSION['csrf']??=bin2hex(random_bytes(24));$error='';$results=[];$choices=[];
-try{$db=new PDO($cfg['dsn'],$cfg['user'],$cfg['password'],[PDO::ATTR_ERRMODE=>PDO::ERRMODE_EXCEPTION,PDO::ATTR_DEFAULT_FETCH_MODE=>PDO::FETCH_ASSOC]);$f=fopen(__DIR__.'/master.csv','r');fgetcsv($f,0,',','"','');$stmt=$db->prepare('INSERT IGNORE INTO dc(name,region,maps_url,lat,lon) VALUES(?,?,?,?,?)');while($r=fgetcsv($f,0,',','"','')){$stmt->execute([$r[0],$r[1],$r[2],$r[3]===''?null:$r[3],$r[4]===''?null:$r[4]]);}fclose($f);
-if($_SERVER['REQUEST_METHOD']==='POST'){
-if(!hash_equals($_SESSION['csrf'],$_POST['csrf']??''))throw new RuntimeException('Sesi tidak valid.');$action=$_POST['action']??'';
-if($action==='save'){$p=point($_POST['lat']??'',$_POST['lon']??'');if(!$p)throw new RuntimeException('Koordinat tidak valid.');$db->prepare('UPDATE dc SET lat=?,lon=?,verified=? WHERE id=?')->execute([$p[0],$p[1],isset($_POST['verified'])?1:0,(int)$_POST['id']]);}
-$rows=$db->query('SELECT * FROM dc ORDER BY id')->fetchAll();
-if($action==='search'){$selected=trim($_POST['coordinates']??'');$p=resolveInput($selected!==''?$selected:trim($_POST['location']??''),$cfg);if(isset($p['choices']))$choices=$p['choices'];else $results[]=['label'=>'Kandidat individual — '.trim($_POST['location']??''),'data'=>rankDC($p,$rows,$cfg)];}
-if($action==='bulk'){$u=$_FILES['file']??[];if(($u['error']??1)!==UPLOAD_ERR_OK||$u['size']>5000000)throw new RuntimeException('Upload gagal atau melebihi 5 MB.');$ext=strtolower(pathinfo($u['name'],PATHINFO_EXTENSION));$input=[];if($ext==='csv'){$f=fopen($u['tmp_name'],'r');while(($r=fgetcsv($f,0,',','"',''))!==false&&count($input)<102)$input[]=$r;fclose($f);}elseif($ext==='xlsx'){if(!file_exists(__DIR__.'/vendor/autoload.php'))throw new RuntimeException('Jalankan composer install untuk XLSX.');require_once __DIR__.'/vendor/autoload.php';$reader=new \PhpOffice\PhpSpreadsheet\Reader\Xlsx();$reader->setReadDataOnly(true);$sheet=$reader->load($u['tmp_name'])->getSheet(0);if($sheet->getHighestRow()>101||$sheet->getHighestColumn()!=='B')throw new RuntimeException('Gunakan template dua kolom, maksimal 100 kandidat.');$input=$sheet->toArray();}else throw new RuntimeException('Gunakan CSV atau XLSX.');$header=array_shift($input);if(array_map(fn($v)=>strtolower(trim((string)$v,"\xEF\xBB\xBF \t\r\n")),$header??[])!==['kode','lokasi']||count($input)>100)throw new RuntimeException('Header wajib kode,lokasi; maksimal 100 kandidat.');foreach($input as $r){if(!trim((string)($r[1]??'')))continue;try{$p=parsePoint((string)$r[1]);if(!$p)throw new RuntimeException('Perlu koordinat pin; alamat/link pendek harus dikonfirmasi individual.');$results[]=['label'=>$r[0],'data'=>rankDC($p,$rows,$cfg)];}catch(Throwable $ex){$results[]=['label'=>$r[0],'error'=>$ex->getMessage()];}}}
+require __DIR__.'/../src/auth.php';
+require __DIR__.'/../engine.php';
+function e($s){return htmlspecialchars((string)$s,ENT_QUOTES|ENT_SUBSTITUTE,'UTF-8');}
+function field($key,$val){echo '<input type="hidden" name="'.e($key).'" value="'.e($val).'">';}
+function token($action){global $csrf;field('csrf',$csrf);field('action',$action);}
+function maps($url,$label='Buka Google Maps'){
+ if(preg_match('~^https://(?:maps\.app\.goo\.gl|goo\.gl|maps\.google\.com|www\.google\.com)/~i',$url))
+ echo '<a target="_blank" rel="noopener noreferrer" href="'.e($url).'">'.e($label).' ↗</a>';
 }
-$rows=$db->query('SELECT * FROM dc ORDER BY id')->fetchAll();
-}catch(Throwable $ex){$error=$ex instanceof PDOException?'Database belum siap. Import schema.sql dan cek config.php.':$ex->getMessage();$rows=$rows??[];}
-$verified=count(array_filter($rows,fn($r)=>$r['verified']));$csrf=$_SESSION['csrf'];
+if($user)require __DIR__.'/../src/workspace.php';
 ?>
-<!doctype html><html lang="id"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Shelter Smart Placement</title><style> *{box-sizing:border-box}body{margin:0;background:#f1f5f9;color:#172b45;font:16px system-ui}main{max-width:1000px;margin:auto;padding:24px}header{background:#17365d;color:white;padding:24px;border-radius:16px}section{background:white;border:1px solid #dbe2ea;border-radius:14px;padding:22px;margin:18px 0}h1,h2,h3{margin:0 0 12px}input,button{font:inherit;padding:10px;border:1px solid #b9c6d5;border-radius:8px;max-width:100%}input[type=text]{width:100%}button{background:#17365d;color:white;cursor:pointer}a{color:#215ca3}header a{color:white}.notice{background:#fff3d9;padding:12px;border-radius:8px}article{border-top:1px solid #e3e9f0;padding:12px 0}.line{display:flex;flex-wrap:wrap;gap:8px;align-items:center}.line input[type=number]{width:145px}small{color:#53657a}summary{cursor:pointer;font-weight:600}label{display:block;margin:8px 0}.address-option{display:block;width:100%;text-align:left;background:white;color:#172b45;border:0;border-bottom:1px solid #e5e7eb;border-radius:0;padding:14px}.address-option:hover,.address-option:focus{background:#edf4ff}#addressSuggestions:not(:empty){border:1px solid #dbe2ea;border-radius:8px;margin-top:5px;overflow:hidden}.address-message{padding:12px;margin:0;color:#53657a}#selectedLocation{color:#15803d}</style></head><body><main><header><h1>Shelter Smart Placement</h1>HR & Recruitment • J&T Express<br><p><?= $verified ?> / <?=count($rows)?> titik terverifikasi</p><a href="#master">Kelola master DC/CP</a></header>
-<?php if($error):?><p class="notice"><?=e($error)?></p><?php endif;?>
-<?php if($verified<count($rows)):?><p class="notice">Master belum lengkap. Hasil hanya mencakup lokasi terverifikasi, bukan seluruh jaringan DC.</p><?php endif;?>
-<section><h2>1. Cari domisili kandidat</h2><form method="post"><input type="hidden" name="csrf" value="<?=e($csrf)?>"><input type="hidden" name="action" value="search"><label>Alamat umum, koordinat atau link Maps dengan koordinat pin</label><input type="text" id="addressInput" name="location" required maxlength="1000" autocomplete="off" placeholder="Ketik nama jalan, kelurahan atau koordinat"><input type="hidden" id="selectedCoordinates" name="coordinates"><div id="addressSuggestions" aria-live="polite"></div><p id="selectedLocation" role="status"></p><small>Ketik minimal 3 karakter. Pilih alamat umum atau patokan terdekat. Powered by Geoapify · © OpenStreetMap contributors</small><p><button>Cari rekomendasi</button></p></form>
-<?php foreach($choices as $c):if(!$c['point'])continue;?><form method="post"><input type="hidden" name="csrf" value="<?=e($csrf)?>"><input type="hidden" name="action" value="search"><input type="hidden" name="location" value="<?=e(implode(',',$c['point']))?>"><p><?=e($c['label'])?> <button>Konfirmasi lokasi</button></p></form><?php endforeach;?>
-<h3>Atau upload kandidat</h3><form method="post" enctype="multipart/form-data"><input type="hidden" name="csrf" value="<?=e($csrf)?>"><input type="hidden" name="action" value="bulk"><input type="file" name="file" accept=".csv,.xlsx" required><button>Proses file</button></form><p><a href="template.csv" download>Unduh template CSV (bisa dibuka di Excel)</a></p><small>Maks. 100 baris; gunakan kode anonim dan koordinat pin. Jangan masukkan NIK atau nomor HP.</small></section>
-<?php if($results):?><section><h2>2. Hasil rekomendasi</h2><?php foreach($results as $r):?><article><h3><?=e($r['label'])?></h3><?php if(isset($r['error'])):?><?=e($r['error'])?><?php else:$d=$r['data'];?><p><?=e($d['mode'])?> • <?=e($d['coverage'])?>/<?=e($d['total'])?> lokasi</p><small><?=e($d['warning'])?></small><?php if(!$d['rows']):?><p>Belum ada lokasi terverifikasi.</p><?php endif;foreach($d['rows'] as $i=>$dc):?><p><strong><?=$i+1?>. <?=e($dc['name'])?></strong> — <?=e(number_format($dc['road']??$dc['straight'],2))?> km <?php if(isset($dc['minutes'])):?> · <?=e(round($dc['minutes']))?> menit<?php endif;?> · <a target="_blank" rel="noopener noreferrer" href="<?=e($dc['maps_url'])?>">Maps DC</a></p><?php endforeach;endif;?></article><?php endforeach;?></section><?php endif;?>
-<section id="master"><details <?=!$verified?'open':''?>><summary>3. Verifikasi master lokasi DC/CP</summary><p>Buka tautan asli, salin koordinat pin yang tepat, lalu centang verifikasi hanya jika lokasi sudah diperiksa HR.</p><?php foreach($rows as $r):?><article><strong><?=e($r['name'])?></strong> · <?=e($r['region'])?> · <a href="<?=e($r['maps_url'])?>" target="_blank" rel="noopener noreferrer">Buka Maps</a><form method="post" class="line"><input type="hidden" name="csrf" value="<?=e($csrf)?>"><input type="hidden" name="action" value="save"><input type="hidden" name="id" value="<?=e($r['id'])?>"><input aria-label="Latitude" type="number" step="any" name="lat" placeholder="Latitude" value="<?=e($r['lat'])?>" required><input aria-label="Longitude" type="number" step="any" name="lon" placeholder="Longitude" value="<?=e($r['lon'])?>" required><label><input type="checkbox" name="verified" <?=$r['verified']?'checked':''?>> Terverifikasi</label><button>Simpan</button></form></article><?php endforeach;?></details></section></main><script src="autocomplete.js" defer></script></body></html>
+<!doctype html>
+<html lang="id"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex,nofollow"><meta name="description" content="Shelter GeoMatch • Rekomendasi lokasi penempatan kerja">
+<title>Shelter GeoMatch · Ruang HR</title>
+<link rel="icon" href="pin.svg"><link rel="stylesheet" href="leaflet.css"><link rel="stylesheet" href="style.css">
+<script defer src="leaflet.js"></script><script defer src="autocomplete.js"></script></head>
+<body class="<?=$user?'app':'login'?>">
+<aside><div class="brand"><img width="34" src="pin.svg" alt="">Shelter <b>GeoMatch</b></div>
+<p lang="en">Find the right place for the right people.</p>
+<?php if($user):?>
+<nav><?php foreach(['search'=>'Cari lokasi','bulk'=>'Impor','master'=>'Master DC/CP'] as $k=>$v):if($k==='bulk'&&!$bulk)continue;?>
+<a href="?tab=<?=$k?>" <?=$tab===$k?'aria-current="page"':''?>><svg viewBox="0 0 24 24" aria-hidden="true"><path d="<?=match($k){'search'=>'M17 10a7 7 0 1 1-14 0 7 7 0 1 1 14 0M15 15l6 6','bulk'=>'M12 16V3m-6 6 6-6 6 6M3 15v6h18v-6',default=>'M3 21V9l9-6 9 6v12H3M9 21v-8h6v8'}?>"/></svg><?=$v?></a>
+<?php endforeach;?></nav>
+<form method="post"><?php token('logout')?><button class="ghost">Keluar</button></form>
+<?php endif;?></aside>
+<main>
+<header><b>RUANG HR</b><span>Beta privat · v0.3.0</span></header>
+<?php if($error):?><p role="alert" class="error"><?=e($error)?></p><?php endif;?>
+<?php if(!$user):?>
+<h1>Masuk ke ruang HR</h1>
+<form method="post"><?php token('login')?>
+<label>Nama pengguna<input name="username" autocomplete="username" required></label>
+<label>Kata sandi<input name="password" type="password" autocomplete="current-password" required></label>
+<button>Masuk →</button></form>
+<?php else:?>
+<?php if(getenv('SGM_DEMO')==='1'):?><strong class="demo">Simulasi · Data sintetis</strong><?php endif;?>
+<h1><?=match($tab){'master'=>'Master DC/CP','bulk'=>'Impor kandidat',default=>'Cari lokasi penempatan'}?></h1>
+<div class="coverage"><strong><?=$coverage['coverage']?> dari <?=$coverage['total']?> lokasi aktif terverifikasi</strong>
+<?php if(!$coverage['total']||$coverage['coverage']<$coverage['total']):?> · Data belum lengkap. Hasil dapat berubah setelah verifikasi.<?php endif;?></div>
+<?php if($notice):?><p role="status"><?=e($notice)?></p><?php endif;?>
+<?php if($tab==='master'):require __DIR__.'/../src/master.php';
+elseif($tab==='bulk'):?>
+<section><h2>Unggah CSV atau XLSX</h2>
+<p>Gunakan kode anonim dan koordinat pin. Maksimal 100 baris, 5 MB. Impor menggunakan jarak garis lurus saja.</p>
+<a href="?tab=template">Unduh templat CSV ↓</a>
+<form method="post" enctype="multipart/form-data"><?php token('bulk')?>
+<label>Berkas kandidat<input name="file" type="file" accept=".csv,.xlsx" required></label>
+<button>Proses berkas</button></form></section>
+<?php if($results&&$role==='hr_lead'):?>
+<form method="post"><?php token('export');
+$payload=base64_encode(json_encode(exportRows($results),JSON_INVALID_UTF8_SUBSTITUTE));
+field('payload',$payload);field('sig',hash_hmac('sha256',$payload,$_SESSION['sign']??=random_bytes(32)));?>
+<button>Ekspor hasil CSV ↓</button></form>
+<?php endif;else:?>
+<div class="split"><section>
+<h2>Domisili kandidat</h2>
+<p>Gunakan patokan umum. Pencarian alamat dikirim ke Geoapify. Hindari alamat rumah lengkap.</p>
+<form method="post"><?php token('preview')?>
+<label for="addressInput">Alamat, koordinat atau tautan Maps</label>
+<input id="addressInput" name="location" maxlength="1500" required autocomplete="off" placeholder="Misalnya Cengkareng" aria-describedby="hint" value="<?=e(post('location'))?>">
+<input type="hidden" id="selectedCoordinates" name="coordinates" value="<?=$pin?e(implode(',',$pin)):''?>">
+<div id="addressSuggestions" aria-live="polite"></div>
+<div id="selectedLocation" role="status"></div>
+<small id="hint">Ketik minimal 3 karakter lalu pilih saran. Untuk input manual, salin pin dalam format lintang, bujur.</small>
+<button id="preview">Periksa lokasi →</button></form>
+<small><a href="https://www.geoapify.com/" rel="noreferrer" target="_blank">Powered by Geoapify</a> · <a href="https://www.openstreetmap.org/copyright" rel="noreferrer" target="_blank">© OpenStreetMap contributors</a></small>
+</section>
+<section id="review"><h2><?=$pin?'Tinjau titik domisili':'Cara memilih lokasi'?></h2>
+<?php if($pin):?>
+<div id="map" data-tiles="<?=(int)$tiles?>" data-pin="<?=e(json_encode($pin))?>" data-sites="<?=e(json_encode(array_map(fn($d)=>[(float)$d['lat'],(float)$d['lon']],$results[0]['data']['rows']??[])))?>"></div>
+<small id="mapInfo"><?=$tiles?'Peta jalan · OpenStreetMap':'Diagram posisi relatif · Peta jalan dinonaktifkan'?></small>
+<p><?=e(implode(', ',$pin))?> · <?php maps('https://www.google.com/maps/search/?api=1&query='.implode(',',$pin),'Cek pin')?></p>
+<?php if(!$results):?><form method="post"><?php token('search');field('coordinates',implode(',',$pin));field('location',post('location'));?>
+<button>Konfirmasi dan cari</button></form><?php endif;?>
+<?php else:?>
+<ol><li>Pilih patokan di dekat domisili.</li><li>Periksa titik dan konfirmasi lokasi.</li><li>Bandingkan hingga tiga DC/CP terdekat.</li></ol>
+<small>Keputusan penempatan tetap pada HR dan kandidat.</small>
+<?php endif;?></section></div>
+<?php endif;?>
+<?php foreach($results as $result):?>
+<article><h2><?=isset($result['line'])?'Baris '.$result['line'].' · ':''?><?=e($result['label'])?></h2>
+<?php if(isset($result['error'])):?><p class="error"><?=e($result['error'])?></p>
+<?php else:$d=$result['data'];if(!$d['rows']):?><p>Belum ada lokasi terverifikasi yang aktif dengan pin valid. Periksa master bersama HR.</p>
+<?php else:?><p><?=e($d['warning'])?></p><div class="cards">
+<?php foreach($d['rows'] as $i=>$dc):?>
+<section><small>✓ Terverifikasi · <?=e($dc['region'])?></small><h3><?=$i+1?>. <?=e($dc['name'])?></h3>
+Jarak garis lurus <b><?=number_format($dc['straight'],1,',','.')?> km</b><br>
+Jarak jalan <b><?=$dc['road']===null?'tidak tersedia':number_format($dc['road'],1,',','.').' km'?></b>
+<?php if($dc['minutes']!==null):?><br>Estimasi <?=round($dc['minutes'])?> menit<?php endif;?>
+<p><?php maps('https://www.google.com/maps/dir/?api=1&destination='.$dc['lat'].','.$dc['lon'],'Navigasi ke lokasi')?></p>
+</section><?php endforeach;?></div><?php endif;endif;?></article>
+<?php endforeach;endif;?>
+</main></body></html>
