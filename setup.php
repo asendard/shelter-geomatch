@@ -1,13 +1,26 @@
 <?php
 if(PHP_SAPI!=='cli') exit;
-if(($argv[1]??'')==='init-local' && getenv('SGM_DEMO')==='1'){
+if(($argv[1]??'')==='init-local'){
  $cfg=require __DIR__.'/config.php';
  $db=new PDO('mysql:host=127.0.0.1;charset=utf8mb4',$cfg['user'],$cfg['password']);
- $db->exec('CREATE DATABASE IF NOT EXISTS sgm_demo_local CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci');
+ $db->exec(getenv('SGM_DEMO')==='1'
+  ? 'CREATE DATABASE IF NOT EXISTS sgm_demo_local CHARACTER SET utf8mb4'
+  : 'CREATE DATABASE IF NOT EXISTS sgm_operational CHARACTER SET utf8mb4');
  exit;
 }
 require __DIR__.'/src/db.php';
 $op=$argv[1]??'';
+if($op==='check'){
+ foreach(['curl','mbstring','openssl','zip','fileinfo'] as $ext)if(!extension_loaded($ext))throw new Exception($ext);
+ if(!file_exists(__DIR__.'/vendor/autoload.php'))throw new Exception('Composer');
+ if(!sql('SELECT COUNT(*) FROM sgm_migrations WHERE version=1')->fetchColumn())exit(1);
+ echo 'MySQL OK. Lokasi: '.sql('SELECT COUNT(*) FROM dc')->fetchColumn().PHP_EOL;
+ exit;
+}
+if($op==='seed-local'){
+ if(sql('SELECT COUNT(*) FROM dc')->fetchColumn())exit;
+ $op=getenv('SGM_DEMO')==='1'?'demo':'master';
+}
 if($op==='migrate'){
  $db->exec(trim(implode('',array_slice(file(__DIR__.'/schema.sql'),2))));
  foreach(explode(';',file_get_contents(__DIR__.'/migrations/001.sql')) as $q){
@@ -31,5 +44,6 @@ if($op==='migrate'){
  $db->commit();
 }else exit("migrate | user nama peran | demo | master\n");
 echo "OK\n";
+
 
 

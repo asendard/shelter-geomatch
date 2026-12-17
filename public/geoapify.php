@@ -6,7 +6,7 @@ header('Content-Type: application/json');
 if($_SERVER['REQUEST_METHOD']!=='POST')stop(405,'Gunakan POST.');
 $q=post('q');
 if(mb_strlen($q)<3||mb_strlen($q)>200||preg_match('~https?://|^[-+\d., ]+$~i',$q))stop(400,'Gunakan nama daerah atau patokan umum.');
-$key=getenv('GEOAPIFY_API_KEY');
+$key=getenv('SGM_GEO_KEY');
 if(!$key)stop(503,'Pencarian alamat belum dikonfigurasi. Gunakan koordinat pin.');
 $breaker=hash('sha256','geo-errors');
 if(sql('SELECT hits FROM sgm_limits WHERE bucket=? AND expires>UNIX_TIMESTAMP()',[$breaker])->fetchColumn()>=3)stop(503,'Layanan dijeda. Gunakan koordinat atau coba lagi nanti.');
@@ -24,4 +24,5 @@ try{
  audit('provider_'.(int)$code);
  stop(...geocodeError($code));
 }
+
 
