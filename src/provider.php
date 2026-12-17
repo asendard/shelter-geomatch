@@ -12,12 +12,12 @@ function getJson(string $url): array {
     return json_decode($body,true,64,JSON_THROW_ON_ERROR);
 }
 
-function autocomplete(string $query,string $key,callable $fetch='getJson'):array {
+function autocomplete(string $query,string $key,?callable $fetch=null):array {
     $url='https://api.geoapify.com/v1/geocode/autocomplete?'.http_build_query([
         'text'=>$query,'filter'=>'countrycode:id','bias'=>'proximity:106.8456,-6.2088',
         'lang'=>'id','limit'=>5,'format'=>'json','apiKey'=>$key
     ]);
-    return suggestions($fetch($url));
+    return suggestions(($fetch ?? 'getJson')($url));
 }
 
 function geocodeError(int $code):array {
@@ -27,3 +27,4 @@ function geocodeError(int $code):array {
         default=>[502,'Layanan lokasi tidak tersedia. Gunakan koordinat.']
     };
 }
+
