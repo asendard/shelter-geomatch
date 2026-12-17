@@ -19,6 +19,7 @@ header('X-Content-Type-Options: nosniff');
 header('X-Frame-Options: DENY');
 ini_set('session.use_strict_mode','1');
 require __DIR__.'/db.php';
+require __DIR__.'/credits.php';
 session_name('sgm'.substr(hash('sha256',$cfg['dsn']),0,12));
 session_start(['cookie_secure'=>$https,'cookie_httponly'=>true,'cookie_samesite'=>'Strict','use_only_cookies'=>1]);
 header('Cache-Control: no-store');
@@ -60,6 +61,7 @@ $role=$user['role']??'';
 $edit=in_array($role,['it_admin','hr_lead'],true);
 $bulk=in_array($role,['hr_staff','hr_lead'],true);
 if(($action==='save'&&!$edit)||($action==='bulk'&&!$bulk)||($action==='export'&&$role!=='hr_lead')) stop(403,'Akses ditolak.');
+
 
 
 

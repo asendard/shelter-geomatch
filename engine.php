@@ -35,9 +35,11 @@ function rankDC(array $p,array $rows,array $cfg):array {
  $warning='Jarak jalan tidak tersedia. Urutan berdasarkan jarak garis lurus.';
  if($all && $cfg['routing']){
   try{
+   if($cfg["routing"]==="geoapify")$data=useMatrix($p,$all);else{
    $coords=implode(';',array_map(fn($q)=>$q[1].','.$q[0],array_merge([$p],array_map(fn($r)=>[$r['lat'],$r['lon']],$all))));
    $url=$cfg['routing'].'/table/v1/driving/'.$coords.'?sources=0&destinations='.implode(';',range(1,count($all))).'&annotations=distance,duration';
    $data=($cfg['fetch']??'getJson')($url);
+   }
    if(($data['code']??'')!=='Ok')throw new RuntimeException();
    $routed=[];
    foreach($all as $i=>$r){
@@ -50,7 +52,7 @@ function rankDC(array $p,array $rows,array $cfg):array {
    }
    usort($routed,$sort('road'));
    $all=$routed;
-   $method='osrm';
+   $method=$cfg["routing"]==="geoapify"?"geoapify":"osrm";
    $warning='Urutan berdasarkan jarak jalan. Estimasi waktu tanpa lalu lintas langsung.';
   }catch(Throwable){$warning='Rute gagal atau tidak lengkap. Hanya jarak garis lurus yang digunakan.';}
  }
@@ -65,5 +67,6 @@ function suggestions(array $data):array{
  }
  return array_slice($out,0,5);
 }
+
 
 

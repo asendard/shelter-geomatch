@@ -1,11 +1,12 @@
 <?php
-function getJson(string $url): array {
+function getJson(string $url,?array $body=null): array {
     $ch=curl_init($url);
     curl_setopt_array($ch,[
         CURLOPT_RETURNTRANSFER=>true, CURLOPT_TIMEOUT=>4, CURLOPT_CONNECTTIMEOUT=>3,
         CURLOPT_FOLLOWLOCATION=>false, CURLOPT_PROTOCOLS=>CURLPROTO_HTTP|CURLPROTO_HTTPS,
         CURLOPT_USERAGENT=>'ShelterGeoMatch/0.4.0'
     ]);
+    if($body!==null)curl_setopt_array($ch,[CURLOPT_POST=>true,CURLOPT_HTTPHEADER=>["Content-Type: application/json"],CURLOPT_POSTFIELDS=>json_encode($body,JSON_THROW_ON_ERROR)]);
     $body=curl_exec($ch);
     $status=curl_getinfo($ch,CURLINFO_HTTP_CODE);
     if($status!==200 || !is_string($body))throw new RuntimeException('Provider gagal.',(int)$status);
@@ -28,4 +29,23 @@ function geocodeError(int $code):array {
     };
 }
 
+
+function matrixTable(array $origin,array $targets,string $key,?callable $fetch=null):array{
+ $body=[
+  'mode'=>'drive',
+  'sources'=>[['location'=>[$origin[1],$origin[0]]]],
+  'targets'=>array_map(fn($r)=>['location'=>[(float)$r['lon'],(float)$r['lat']]],$targets)
+ ];
+ $data=($fetch??'getJson')('https://api.geoapify.com/v1/routematrix?apiKey='.rawurlencode($key),$body);
+ $cells=$data['sources_to_targets'][0]??[];
+ if(count($cells)!==count($targets))throw new RuntimeException();
+ $distances=$durations=[];
+ foreach($cells as $i=>$cell){
+  if(($cell['target_index']??$i)!==$i||!is_numeric($cell['distance']??null)||!is_numeric($cell['time']??null)
+    ||$cell['distance']<0||$cell['time']<0)throw new RuntimeException();
+  $distances[]=$cell['distance'];
+  $durations[]=$cell['time'];
+ }
+ return ['code'=>'Ok','distances'=>[$distances],'durations'=>[$durations]];
+}
 

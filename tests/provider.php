@@ -20,3 +20,12 @@ try{
 }catch(JsonException){}
 if(autocomplete('Simulasi','',fn()=>['results'=>[]])!==[])throw new Exception();
 echo "8 provider checks PASS\n";
+$target=[['lat'=>-6.25,'lon'=>106.82]];
+$mock=function($url,$body){
+ if($body['sources'][0]['location']!==[106.8,-6.2]||$body['targets'][0]['location']!==[106.82,-6.25])throw new Exception();
+ return ['sources_to_targets'=>[[['distance'=>2500,'time'=>300,'target_index'=>0]]]];
+};
+$table=matrixTable([-6.2,106.8],$target,'',$mock);
+if($table['distances'][0]!==[2500]||$table['durations'][0]!==[300])throw new Exception();
+try{matrixTable([-6.2,106.8],$target,'',fn()=>[]);throw new Exception();}catch(RuntimeException){}
+echo "2 matrix checks PASS\n";

@@ -38,7 +38,7 @@ function exportRows($results){
  $out=[['Baris','Kode','Titik','Status','Metode','DC 1','Km 1','DC 2','Km 2','DC 3','Km 3','WIB']];
  foreach($results as $r){
   $d=$r['data']??[];
-  $row=[$r['line'],$r['label'],implode(',',$r['point']??[]),$r['error']??(empty($d['rows'])?'Kosong':'OK'),isset($d['method'])?($d['method']==='osrm'?'jalan':'garis_lurus'):''];
+  $row=[$r['line'],$r['label'],implode(',',$r['point']??[]),$r['error']??(empty($d['rows'])?'Kosong':'OK'),isset($d['method'])?($d['method']!=='haversine'?'jalan':'garis_lurus'):''];
   for($i=0;$i<3;$i++){
    $dc=$d['rows'][$i]??[];
    $row[]=$dc['name']??'';
@@ -49,3 +49,4 @@ function exportRows($results){
  }
  return $out;
 }
+
