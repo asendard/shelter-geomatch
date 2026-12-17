@@ -1,25 +1,38 @@
-# Shelter Smart Placement — prototype 0.2
-## Laragon
-1. Extract folder to C:\laragon\www\shelter-smart-placement. Start Apache and MySQL.
-2. Import schema.sql via HeidiSQL/phpMyAdmin. Adjust config.php to local database settings. PHP 8.2+, PDO MySQL, cURL needed. For XLSX run `composer install` in folder; enable extensions required by Composer (zip, xml, mbstring, gd etc.).
-3. Open http://localhost/shelter-smart-placement/ . Seed runs automatically. Do not expose to Internet/LAN: this prototype has no authentication or role management. Prefer localhost only.
-4. Master: open original links, copy pin coordinates (not map camera center), enter latitude and longitude, verify with HR. Kebayoran Baru has supplied coordinates but is not marked verified. All 32 need verification. No invented coordinates.
-5. Individual: coordinates or long Maps URL containing explicit q/query or !3d/!4d coordinates. Short URLs must be opened manually; automatic short-link resolution not implemented. Address input requires an approved geocoder compatible with Nominatim search API, configured in config.php. Confirm the returned location before ranking. Do not send private addresses to public services.
-6. Bulk: CSV or XLSX first sheet, header kode,lokasi, max 100 rows and 5MB. Use coordinates/explicit coordinate URLs; unresolved address or short URL requires individual confirmation. Results displayed, not stored or exported. Use anonymous codes.
-7. Hybrid: Haversine against all verified locations; optional approved/self-hosted OSRM-compatible table endpoint configured in config.php (without trailing service path). Ranks distances of routes returned by routing profile. Driving profile is not motorcycle-specific and does not reflect live traffic. If routing fails, clearly labeled straight-line fallback. Bulk route calls are sequential; pilot only; use coordinates and offline fallback for large uploads until rate/queue controls added.
-8. Run `php test.php`. Local unit checks cover parser, bounds, distance and filtering. Database, Composer XLSX, external provider and UI integration require testing in Laragon. No production deployment.
-## Before pilot
-Validate every site, select authorized routing/geocoding providers, test 10–20 representative addresses vs manual Maps, confirm data handling with IT/HR. Add login, permissions, network restrictions and timeout/queue controls before shared use. Public Nominatim policy https://operations.osmfoundation.org/policies/nominatim/ prohibits sending confidential/personal data and limits usage; public instance is deliberately not configured. OSRM docs https://project-osrm.org/docs/v5.24.0/api/ .
+# Shelter GeoMatch · v0.3.0
+Find the right place for the right people.
 
-## Update 0.2 — Geoapify autocomplete
-- Backup folder lama dan database. Database/schema sama; tidak perlu import ulang bila sudah berjalan.
-- Buat API key baru, cabut key lama yang pernah dibagikan. Jangan simpan key di source.
-- Start MySQL Laragon. Buka PowerShell di folder ini. Jalankan `composer install` jika perlu XLSX.
-- Masukkan key hanya di terminal lokal (input tersembunyi):
-  `$secret = Read-Host 'Geoapify API key' -AsSecureString`
-  `$env:GEOAPIFY_API_KEY = [System.Net.NetworkCredential]::new('', $secret).Password`
-  `php -S 127.0.0.1:8000`
-- Buka http://127.0.0.1:8000/ . Ketik Cengkareng, pilih alamat, klik Cari rekomendasi. Gunakan patokan umum, bukan alamat pribadi tanpa otorisasi. Permintaan pencarian dikirim ke Geoapify; hasil tidak disimpan permanen oleh aplikasi.
-- Key hanya berlaku pada proses terminal tersebut; ulangi saat membuka server baru. Jangan menutup terminal selama pengujian. Untuk berhenti Ctrl+C, lalu `Remove-Item Env:GEOAPIFY_API_KEY`.
-- Fitur baru: autocomplete, filter Indonesia, bias Jakarta, debounce 500 ms, pembatalan request, koordinat tersembunyi, token CSRF dan pembatasan sederhana per sesi. Bukan rate limiter global.
-- Routing OSRM opsional masih perlu konfigurasi; Geoapify Routing belum diintegrasikan. Upload massal tetap koordinat/link eksplisit, bukan alamat teks otomatis. Link Maps pendek belum didukung. Semua 32 DC masih perlu verifikasi (satu punya koordinat awal). Tanpa login: localhost untuk pengujian saja.
+Beta privat untuk PT Global Securindo Utama. HR membandingkan hingga tiga lokasi aktif yang sudah diverifikasi. Keputusan akhir tetap pada HR dan kandidat.
+
+![Ruang HR dengan data sintetis](docs/ui-1366.png)
+
+## Demo lokal di Windows
+
+Gunakan PHP 8.2+ dengan PDO MySQL, cURL, fileinfo, GD, XML, ZIP, mbstring, Composer dan server MySQL aktif. Buka PowerShell 7 di folder yang berisi local.ps1. Jangan sajikan folder proyek melalui Apache. Webroot hanya public/.
+
+```powershell
+.\local.ps1 -Setup
+```
+
+Masukkan pengguna dan sandi MySQL lokal dengan izin membuat database simulasi, lalu buat akun HR Lead. Sandi HR 12–72 byte. Script memakai sgm_demo_local, memuat empat titik sintetis pada tabel kosong dan menjalankan PHP di http://127.0.0.1:8030/. Pakai terminal khusus, tutup setelah Ctrl+C. Pada penggunaan berikutnya jalankan `.\local.ps1`. Untuk menambahkan akun demo gunakan `.\local.ps1 -NewUser`.
+
+Masuk, ketik **-6.2,106.8**, pilih **Periksa lokasi**, lalu **Konfirmasi dan cari**. Harapkan Alfa, Beta, Gamma. Delta dikecualikan. Uji juga menu Impor dengan templat CSV dan Master DC/CP. Mode simulasi wajib memakai skema berawalan sgm_demo. Jangan masukkan data pribadi.
+
+## Konfigurasi
+
+.env.example adalah referensi nama variabel proses. Tidak ada pemuat dotenv. Untuk mengaktifkan saran dengan kunci yang disetujui, sebelum menjalankan server gunakan terminal lokal terpisah.
+
+```powershell
+$secret = Read-Host 'Kunci Geoapify' -AsSecureString
+$env:GEOAPIFY_API_KEY = [System.Net.NetworkCredential]::new('', $secret).Password
+.\local.ps1
+```
+
+Alamat umum 3–200 karakter dikirim ke Geoapify setelah 300 ms. Anggaran lokal 300 panggilan/hari WIB, dapat diganti dengan DAILY_AUTOCOMPLETE_BUDGET. Tanpa kunci gunakan koordinat atau tautan Maps dengan q, query, ll atau !3d/!4d. Tautan pendek dan pusat kamera ditolak.
+
+OSRM_BASE_URL opsional, hanya endpoint table yang disetujui tanpa path layanan. Pencarian tunggal mengirim koordinat asal dan semua tujuan layak. Jarak jalan dipakai jika seluruh rute lengkap. Impor selalu Haversine. SGM_TILES=1 mengaktifkan permintaan ubin OpenStreetMap dari browser setelah persetujuan penggunaan. Default menampilkan posisi relatif tanpa jaringan ubin.
+
+## Pengujian dan operasi
+
+- [Audit](docs/AUDIT.md) · [Aset](docs/ASSETS.md) · [PRD](docs/Shelter_GeoMatch_PRD_v1.0.md)
+- [Pengujian](docs/TEST-REPORT.md) · [Keputusan rilis dan backlog](docs/RELEASE-REPORT.md)
+- [Migrasi](docs/MIGRATION.md) · [Deployment](docs/DEPLOY.md) · [Pemulihan](docs/RUNBOOK.md) · [Keputusan teknis](docs/DECISIONS.md)

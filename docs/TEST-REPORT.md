@@ -1,0 +1,37 @@
+# QA v0.3.0 · 17 Desember 2026
+PASS berarti dijalankan dan sesuai harapan. FAIL menyatakan hasil aktual menyimpang. BLOCKED berarti prasyarat belum tersedia. NOT TESTED berarti belum dijalankan.
+
+|Lingkup|Hasil|Bukti|
+|---|---|---|
+|Baseline dan regresi|PASS|php test.php 5 pemeriksaan sebelum dan sesudah|
+|Sintaks|PASS|php -l 16 file Git, node --check 4 JS/CJS, parser PowerShell 2 skrip|
+|Geo dan impor|PASS|php tests/geo.php 27 pemeriksaan termasuk simetri, 1°, batas, short URL, domain, pin, tie ID, nonaktif, kosong, Top 3, fallback parsial/gagal, respons provider dan formula|
+|Kontrak Geoapify|PASS|php tests/provider.php 8 pemeriksaan transport simulasi, filter, bias, kosong, timeout simulasi, 401/403/429/500, JSON rusak|
+|MySQL 5.7.24|PASS|Dump dan restore ke skema baru. Checksum identik. Migrasi dua kali. 32/32 baris cocok pada ID, nama, wilayah, tautan, lat, lon, verified. 32 aktif, nol verified|
+|Instalasi bersih|PASS|Arsip git, composer install, migrasi dan seed QA kosong, tests/run.ps1 dengan dependensi Node lokal. init-local, migrate dan demo juga diuji terpisah. Prompt interaktif local.ps1 belum diuji oleh pengguna lain|
+|Playwright Edge + MySQL|PASS|Login 3 peran, regenerasi ID, logout, 401/403, lockout keenam, health IT, konfigurasi/sumber privat 404, input manual via keyboard, tautan pendek, Geoapify tanpa kunci 503, saran mock, konfirmasi, 4 marker, 3 kartu dan cakupan 3/4|
+|Impor dan master|PASS|Skrip menyamar ditolak, CSV campuran 1 valid 2 gagal, netralisasi =1 di hasil CSV, XLSX valid, filter dan simpan Delta sintetis tanpa verifikasi|
+|Lebar viewport|PASS|Tidak ada overflow horizontal di halaman hasil Edge. [320](ui-320.png), [360](ui-360.png), [390](ui-390.png), [768](ui-768.png), [1366](ui-1366.png). Inspeksi visual 320 dan 1366|
+|Smoke aksesibilitas|PASS|axe-core pada hasil 360 dan 1366 melaporkan 0 pelanggaran untuk tag wcag2a, wcag2aa, wcag21aa. Tab dan Enter menuju pemeriksaan pin|
+|Composer|PASS|composer audit --locked tanpa advisory pada saat uji. XAMPP memperingatkan OpenSSL dimuat dua kali|
+|Geoapify, OSRM dan tile live|BLOCKED|Kunci dan endpoint berizin tidak tersedia. Tile dinonaktifkan|
+|Deployment privat|BLOCKED|Belum ada akses atau persetujuan target|
+|Lainnya|NOT TESTED|Lighthouse, pembaca layar, ponsel fisik, lintas browser, kuota konkuren, arsip berbahaya kompleks, Excel desktop, rollback layanan penuh, UAT, portal kandidat|
+
+FAIL sementara yang diperbaiki. Pengulangan suite di skema yang sama mencapai kuota IP karena login sukses ikut dihitung. Login sukses sekarang mengurangi penghitung IP. Default callable string memicu error PHP 8.2 selama refactor provider, diganti dengan resolusi saat runtime. Suite akhir lulus pada skema baru.
+
+## Reproduksi
+Jalankan dari root proyek. Siapkan MySQL lokal kosong bernama sgm_demo_qa diikuti sufiks unik, SGM_USER dan SGM_PASSWORD melalui terminal privat. Gunakan Edge dan Node. Jalankan pada database QA terpisah setiap kali karena percobaan gagal tetap dihitung.
+```powershell
+composer install
+php test.php
+php tests/geo.php
+php tests/provider.php
+npm install --prefix storage --ignore-scripts playwright-core@1.66.0 axe-core@4.14.1
+$env:SGM_DEMO='1'
+$env:SGM_DSN='mysql:host=127.0.0.1;dbname=sgm_demo_qa01;charset=utf8mb4'
+php setup.php migrate
+php setup.php demo
+.\tests\run.ps1
+```
+Skrip membuat akun acak pada skema QA, menjalankan server sementara port 8037 dengan provider mati, memperbarui screenshot sintetis dan menutup server. Jangan gunakan akun atau data produksi.

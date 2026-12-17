@@ -11,3 +11,5 @@ Dimensi raster dibaca dengan Pillow. Seluruh aset asli dipertahankan lokal di lu
 |OIP.webp|474×237|Sumber belum jelas|
 
 Identitas teks, ikon pin internal, font sistem. Warna usulan, tanpa klaim pedoman resmi.
+
+Leaflet 1.9.4 disalin lokal dengan lisensi public/leaflet-LICENSE.txt. Marker HTML dan public/pin.svg dibuat khusus produk. Screenshot ui-*.png hanya data sintetis.

@@ -1,0 +1,11 @@
+# Shelter GeoMatch
+
+## 0.3.0 · 17 Desember 2026 · kandidat beta privat
+- Webroot public, akses HR berbasis peran, proteksi sesi dan pembatasan permintaan.
+- Migrasi aditif, status aktif, catatan verifikasi dan tinjauan ulang setelah perubahan pin.
+- Konfirmasi pin, peta Leaflet, cakupan dan tiga rekomendasi deterministik.
+- Validasi CSV/XLSX, pesan per baris dan ekspor CSV bertanda tangan.
+- Demo HR terisolasi dan pengujian browser sintetis.
+
+## 0.2.0
+Baseline Shelter Smart Placement dengan Geoapify, verifikasi manual, Haversine dan OSRM opsional.
