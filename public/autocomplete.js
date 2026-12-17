@@ -46,3 +46,24 @@ input.addEventListener('input',()=>{
 });
 form.addEventListener('submit',e=>{clearTimeout(timer);controller?.abort();if(!coords.value&&!direct(input.value.trim())){e.preventDefault();message('Pilih alamat dari rekomendasi atau masukkan koordinat pin.');}});
 }
+for(const button of document.querySelectorAll('.apply-pin')){
+ button.addEventListener('click',()=>{
+  const form=button.closest('details').querySelector('form');
+  const [lat,lon]=JSON.parse(button.dataset.pin);
+  form.elements.lat.value=lat;
+  form.elements.lon.value=lon;
+  form.elements.verified.checked=false;
+  form.elements.note.focus();
+ });
+}
+for(const form of document.querySelectorAll('details form')){
+ const preview=form.querySelector('.preview-pin');
+ const update=()=>{
+  const lat=form.elements.lat.value,lon=form.elements.lon.value;
+  preview.hidden=!(lat&&lon&&+lat>=-11.5&&+lat<=6.5&&+lon>=94.5&&+lon<=141.5);
+  preview.href='https://www.google.com/maps/search/?api=1&query='+encodeURIComponent(lat+','+lon);
+ };
+ form.addEventListener('input',update);
+ form.closest('details').addEventListener('click',update);
+ update();
+}
