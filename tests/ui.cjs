@@ -24,7 +24,7 @@ const url='http://127.0.0.1:8037/';
  await page.fill('[name=password]',process.env.SGM_NEW_PASSWORD);
  await click('button');
  assert.notEqual(await sid(),before);
- const csrf=await token();
+ const csrf=await token();assert.equal((await req.get(url+'health.php')).status(),role==='it_admin'?200:403);
  assert.equal(await post({action:'save'}),403);
  if(role!=='hr_lead')assert.equal(await post({action:'export',csrf}),403);
  if(role==='hr_staff')assert.equal(await post({action:'save',csrf}),403);
@@ -94,5 +94,6 @@ const url='http://127.0.0.1:8037/';
  console.log('lockout PASS');
  }finally{await browser.close()}
 })().catch(e=>{console.error(e.message.slice(0,170),e.stack.split('\n').filter(x=>x.includes('ui.cjs')).pop());process.exitCode=1});
+
 
 

@@ -1,5 +1,11 @@
 <?php
 if(PHP_SAPI!=='cli') exit;
+if(($argv[1]??'')==='init-local' && getenv('SGM_DEMO')==='1'){
+ $cfg=require __DIR__.'/config.php';
+ $db=new PDO('mysql:host=127.0.0.1;charset=utf8mb4',$cfg['user'],$cfg['password']);
+ $db->exec('CREATE DATABASE IF NOT EXISTS sgm_demo_local CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci');
+ exit;
+}
 require __DIR__.'/src/db.php';
 $op=$argv[1]??'';
 if($op==='migrate'){
@@ -11,7 +17,7 @@ if($op==='migrate'){
  }
 }elseif($op==='user'){
  $pass=getenv('SGM_NEW_PASSWORD');
- if(!preg_match('/^[a-z0-9_.-]{3,64}$/iD',$argv[2]??'') || !in_array($argv[3]??'',['hr_staff','hr_lead','it_admin'],true) || strlen($pass)<12 || strlen($pass)>72) exit("Periksa nama, peran dan sandi 12–72 byte.\n");
+ if(!preg_match('/^[a-z0-9_.-]{3,64}$/iD',$argv[2]??'') || !in_array($argv[3]??'',['hr_staff','hr_lead','it_admin'],true) || strlen($pass)<12 || strlen($pass)>72) throw new InvalidArgumentException("Periksa nama, peran dan sandi 12–72 byte.");
  sql('INSERT INTO sgm_users(username,digest,role) VALUES(?,?,?)',[strtolower($argv[2]),password_hash($pass,PASSWORD_DEFAULT),$argv[3]]);
 }elseif(in_array($op,['demo','master'],true)){
  $demo=$op==='demo';
@@ -25,4 +31,5 @@ if($op==='migrate'){
  $db->commit();
 }else exit("migrate | user nama peran | demo | master\n");
 echo "OK\n";
+
 
