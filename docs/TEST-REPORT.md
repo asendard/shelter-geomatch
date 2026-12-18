@@ -51,3 +51,6 @@ Skrip membuat akun acak pada skema QA, menjalankan server sementara port 8037 de
 
 ## SGM-027
 PASS 42 pemeriksaan PHP dan sintaks JS. Edge menguji autocomplete live Manggarai, koreksi pin, tiga rute motor sintetis, pemisahan 8030/8031 serta hasil kosong operasional. Satu kegagalan sementara memicu fallback Haversine. Uji ulang demo lulus setelah timeout dinaikkan. Perbandingan Monas ke Gambir dan Istiqlal menunjukkan urutan sama dengan Maps dan jarak berbeda.
+
+## SGM-028
+Akar masalah: DSN dan autentikasi berfungsi. Demo memiliki 1 akun aktif, sedangkan database operasional memiliki 0 akun. UI memakai pesan generik untuk username tidak ditemukan. Lockout IP operasional tercatat 2/15 dan tidak memblokir login. Akun QA sementara dibuat dan dihapus. Browser login berhasil di 8030 dan 8031 dengan sesi database masing-masing. Master operasional tetap 32.

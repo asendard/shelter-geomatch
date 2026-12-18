@@ -33,3 +33,6 @@ Routing opsional. Untuk uji sintetis berizin, mode motor aktif pada demo jika ku
 
 ## SGM-027
 Jalankan .\local.ps1 -Operational untuk port 8031. Tambahkan -PublicLandmarks untuk menguji Geoapify dan peta memakai patokan publik. Demo memakai port 8030. Antrean tinjauan HR tersedia di storage/review-summary.csv lokal.
+
+### Login lokal
+Database demo 8030 berisi akun HR yang sudah ada. Database operasional 8031 belum memiliki akun HR aktif. Buat akun HR Lead tanpa reset database dengan .\local.ps1 -Operational -NewUser. Masukkan nama pengguna dan sandi melalui prompt lokal. Jangan jalankan -Setup untuk memperbaiki login karena itu langkah instalasi.

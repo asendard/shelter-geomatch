@@ -43,3 +43,6 @@ Backlog prioritas berikutnya adalah rotasi dan pengujian live provider, pembukti
 
 ## SGM-027
 GO untuk demo dan tinjauan lokal. NO-GO pilot dan produksi. Master 32, pin usulan 29, terverifikasi 0. Senen, CP Kosambi Baru dan Ujung Menteng memerlukan pin manual. HR meninjau semua usulan dan menjalankan UAT. Belum ada deployment.
+
+## SGM-028
+Login teruji pada dua skema. Demo punya satu akun aktif. Operational memerlukan provisioning akun pertama melalui prompt lokal sebelum login HR. Tidak ada reset database atau password akun lama.

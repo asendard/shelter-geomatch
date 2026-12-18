@@ -14,7 +14,7 @@ if($op==='check'){
  foreach(['curl','mbstring','openssl','zip','fileinfo'] as $ext)if(!extension_loaded($ext))throw new Exception($ext);
  if(!file_exists(__DIR__.'/vendor/autoload.php'))throw new Exception('Composer');
  if(!sql('SELECT COUNT(*) FROM sgm_migrations WHERE version=1')->fetchColumn())exit(1);
- echo 'MySQL OK. Lokasi: '.sql('SELECT COUNT(*) FROM dc')->fetchColumn().PHP_EOL;
+ echo 'MySQL OK. Lokasi: '.sql('SELECT COUNT(*) FROM dc')->fetchColumn().'. Akun aktif: '.sql('SELECT COUNT(*) FROM sgm_users WHERE active=1')->fetchColumn().PHP_EOL;
  exit;
 }
 if($op==='seed-local'){
@@ -44,6 +44,7 @@ if($op==='migrate'){
  $db->commit();
 }else exit("migrate | user nama peran | demo | master\n");
 echo "OK\n";
+
 
 
 
