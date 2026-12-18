@@ -53,7 +53,14 @@ try{
    if(!isset($_SESSION['pin'])||$_SESSION['pin']!==$pin)throw new DomainException('Periksa pin terlebih dahulu.');
    if($cfg['routing']&&!limitHit('route'.$ip,20,60))$cfg['routing']='';
    $results[]=['label'=>'Rekomendasi terdekat','data'=>rankDC($pin,$rows,$cfg)];
-  }else $_SESSION['pin']=$pin;
+  }else{
+   $_SESSION['pin']=$pin;
+   $_SESSION['pin_meta']=match(post('source')){
+    'adjusted'=>[locationType('adjusted'),null],
+    'local'=>[locationType('local'),null],
+    default=>$_SESSION['quality'][pinText($pin)]??[locationType(post('coordinates')?'area':'manual'),null]
+   };
+  }
  }
  if($action==='bulk'){
   $tab='bulk';

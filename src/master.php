@@ -3,7 +3,7 @@ $reviewFile=__DIR__.'/../storage/review.json';
 $drafts=getenv('SGM_DEMO')!=='1' && is_file($reviewFile)?json_decode(file_get_contents($reviewFile),true):[];
 ?>
 <section>
-<?php if($drafts):?><p>Pin dari tautan asli hanya usulan. Cocokkan nama tempat dan bukti HR sebelum menyimpan. Pin tersimpan tidak diganti otomatis.</p><?php endif;?>
+<?php if($drafts):?><p>Pin dari tautan asli hanya usulan. Gunakan filter Belum diverifikasi untuk meninjau daftar. Cocokkan nama tempat dan bukti HR sebelum menyimpan. Pin tersimpan tidak diganti otomatis.</p><?php endif;?>
 
 <label>Cari nama atau wilayah<input id="filter" type="search"></label>
 <label>Status<select id="state"><option value="">Semua</option><option value="pending">Belum diverifikasi</option><option value="ok">Terverifikasi</option><option value="off">Nonaktif</option></select></label>
@@ -15,7 +15,7 @@ $drafts=getenv('SGM_DEMO')!=='1' && is_file($reviewFile)?json_decode(file_get_co
 $draft=$drafts[$r['name']]??null;
 $proposal=($draft['url']??null)===$r['maps_url']?($draft['point']??null):null;
 if($proposal && !$r['verified']):?>
-<p>Pin usulan · <?=e($draft['checked'])?><br><?=e($draft['label']?:'Nama tempat belum diketahui')?><br>
+<p>Pin usulan · <?=e($draft['checked'])?><br><?=e($draft['label']?:'Nama tempat belum diketahui')?> · <?=e($draft['source']??'Pin eksplisit dari tautan asli')?><br>
 <?=e(implode(', ',$proposal))?> · <?php maps('https://www.google.com/maps/search/?api=1&query='.implode(',',$proposal),'Tinjau pin')?></p>
 <?php if($edit):?><button type="button" class="apply-pin" data-pin="<?=e(json_encode($proposal))?>">Salin pin ke formulir</button><?php endif;?>
 <?php elseif(!$r['verified']&&!$r['lat']):?><p>Perlu pin manual dari sumber HR.</p><?php endif;?>

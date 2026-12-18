@@ -9,10 +9,10 @@ function reserveCredits(int $credits):bool{
 }
 function useMatrix(array $origin,array $targets):array{
  $key=getenv('SGM_GEO_KEY');
- if(!$key||getenv('SGM_DEMO')!=='1'||max(array_column($targets,'straight'))>60)throw new RuntimeException();
+ if(!$key||getenv('SGM_DEMO')!=='1'||max(array_column($targets,'straight'))>60)throw new RuntimeException('range',422);
  // One source, no avoid options. Reserve 3 credits per nearby pair, including two 500 km increments.
  $reserve=3*count($targets);
- if(!reserveCredits($reserve))throw new RuntimeException();
+ if(!reserveCredits($reserve))throw new RuntimeException('budget',429);
  $table=matrixTable($origin,$targets,$key);
  $actual=0;
  foreach($table['distances'][0] as $meters)$actual+=1+(int)floor($meters/500000);

@@ -1,5 +1,6 @@
 param([switch]$Setup,[switch]$NewUser,[switch]$ConfigureApi,[switch]$ConfigureDb,
-      [switch]$Operational,[switch]$Check,[ValidateRange(1024,65535)][int]$Port=8030)
+      [switch]$Operational,[switch]$PublicLandmarks,[switch]$Check,[ValidateRange(1024,65535)][int]$Port=8030)
+if($Operational -and !$PSBoundParameters.ContainsKey('Port')){$Port=8031}
 $ErrorActionPreference='Stop'
 Set-Location $PSScriptRoot
 [Console]::OutputEncoding=[Text.UTF8Encoding]::new($false)
@@ -32,7 +33,7 @@ if(Test-Path $dbPath){
 $schema=if($Operational){'sgm_operational'}else{'sgm_demo_local'}
 $env:SGM_DEMO=if($Operational){'0'}else{'1'}
 $env:SGM_DSN="mysql:host=127.0.0.1;dbname=$schema;charset=utf8mb4"
-$env:SGM_TILES=if($Operational){'0'}else{'1'}
+$env:SGM_TILES=if($Operational -and !$PublicLandmarks){'0'}else{'1'}
 if($Operational){Remove-Item Env:OSRM_BASE_URL -ErrorAction SilentlyContinue}
 $phpExe=(Get-Command php.exe -CommandType Application -ErrorAction Stop | Select-Object -First 1).Source
 function Invoke-GeoMatchPhp {
@@ -65,7 +66,7 @@ if($ini -and (Test-Path $ini) -and @(Select-String -Path $ini -Pattern '^\s*exte
    Remove-Item Env:SGM_NEW_PASSWORD
   }
  }
- if((Test-Path $api) -and !$Operational){
+ if((Test-Path $api) -and (!$Operational -or $PublicLandmarks)){
   $env:SGM_GEO_KEY=[Net.NetworkCredential]::new('',(ConvertTo-SecureString (Get-Content -Raw $api).Trim())).Password
   Write-Host 'Geoapify dikonfigurasi untuk pengujian patokan umum.'
  }else{Write-Host 'Mode wilayah lokal. Gunakan -ConfigureApi untuk saran Geoapify pada demo.'}

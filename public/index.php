@@ -16,7 +16,7 @@ if($user)require __DIR__.'/../src/workspace.php';
 <meta name="robots" content="noindex,nofollow"><meta name="description" content="Shelter GeoMatch • Rekomendasi lokasi penempatan kerja">
 <title>Shelter GeoMatch · Ruang HR</title>
 <link rel="icon" href="pin.svg"><link rel="stylesheet" href="leaflet.css"><link rel="stylesheet" href="style.css?v=040">
-<script defer src="leaflet.js"></script><script defer src="autocomplete.js?v=040"></script></head>
+<script defer src="leaflet.js"></script><script defer src="autocomplete.js?v=027c"></script></head>
 <body class="<?=$user?'app':'login'?>">
 <aside><div class="brand"><img width="34" src="pin.svg" alt="">Shelter <b>GeoMatch</b></div>
 <p lang="en">Find the right place for the right people.</p>
@@ -57,11 +57,11 @@ field('payload',$payload);field('sig',hash_hmac('sha256',$payload,$_SESSION['sig
 <?php endif;else:?>
 <div class="split"><section>
 <h2>Domisili kandidat</h2>
-<p>Gunakan patokan umum. Jika aktif, Geoapify menerima teks pencarian. Hindari alamat rumah lengkap.</p>
+<p>Khusus patokan umum. Jika aktif, Geoapify menerima teks pencarian. Hindari alamat rumah lengkap.</p>
 <form method="post"><?php token('preview')?>
 <label for="addressInput">Alamat, koordinat atau tautan Maps</label>
 <input id="addressInput" name="location" maxlength="1500" required autocomplete="off" placeholder="Misalnya Cengkareng" aria-describedby="hint" value="<?=e(post('location'))?>">
-<input type="hidden" id="selectedCoordinates" name="coordinates" value="<?=$pin?e(pinText($pin)):''?>">
+<input type="hidden" name="source" id="locationSource"><input type="hidden" id="selectedCoordinates" name="coordinates" value="<?=$pin?e(pinText($pin)):''?>">
 <div id="addressSuggestions" aria-live="polite"></div>
 <div id="selectedLocation" role="status"></div>
 <small id="hint">Ketik minimal 3 karakter lalu pilih saran. Untuk input manual, salin pin dalam format lintang, bujur.</small>
@@ -70,11 +70,16 @@ field('payload',$payload);field('sig',hash_hmac('sha256',$payload,$_SESSION['sig
 </section>
 <section id="review"><h2><?=$pin?'Tinjau titik domisili':'Cara memilih lokasi'?></h2>
 <?php if($pin):?>
-<div id="map" data-tiles="<?=(int)$tiles?>" data-pin="<?=e(json_encode($pin))?>" data-sites="<?=e(json_encode(array_map(fn($d)=>[(float)$d['lat'],(float)$d['lon']],$results[0]['data']['rows']??[])))?>"></div>
+<?php [$kind,$score]=$_SESSION['pin_meta']??[locationType('area'),null];?>
+<p id="quality"><strong><?=e($kind)?></strong>
+<?php if($score!==null):?> · Skor kecocokan Geoapify <?=number_format($score,2,',','')?> dari 1<?php endif;?>
+<br><?=str_contains($kind,'ilayah')?'Ini titik perkiraan wilayah. Perjelas dengan nama jalan atau sesuaikan pin.':'Periksa posisi pin. Skor kecocokan tidak menunjukkan akurasi GPS.'?></p>
+<?php if(!$results&&$tiles):?><small>Geser pin D atau klik peta untuk mengubah titik, lalu periksa dan konfirmasi.</small><?php endif;?>
+<div id="map" data-edit="<?=!$results&&$tiles?1:0?>" data-tiles="<?=(int)$tiles?>" data-pin="<?=e(json_encode($pin))?>" data-sites="<?=e(json_encode(array_map(fn($d)=>[(float)$d['lat'],(float)$d['lon']],$results[0]['data']['rows']??[])))?>"></div>
 <small id="mapInfo"><?=$tiles?'Peta jalan · OpenStreetMap':'Diagram posisi relatif · Peta jalan dinonaktifkan'?></small>
-<p><?=e(implode(', ',$pin))?> · <?php maps('https://www.google.com/maps/search/?api=1&query='.pinText($pin),'Cek pin')?></p>
-<?php if(!$results):?><form method="post"><?php token('search');field('coordinates',pinText($pin));field('location',post('location'));?>
-<button>Konfirmasi dan cari</button></form><?php endif;?>
+<p id="pinDisplay"><span><?=e(implode(', ',$pin))?></span> · <?php maps('https://www.google.com/maps/search/?api=1&query='.pinText($pin),'Cek pin')?></p>
+<?php if(!$results):?><form method="post" id="confirmPin"><?php token('search');field('coordinates',pinText($pin));field('location',post('location'));?>
+<input type="hidden" name="source" value=""><button>Konfirmasi dan cari</button></form><?php endif;?>
 <?php else:?>
 <ol><li>Pilih patokan di dekat domisili.</li><li>Periksa titik dan konfirmasi lokasi.</li><li>Bandingkan hingga tiga DC/CP terdekat.</li></ol>
 <small>Keputusan penempatan tetap pada HR dan kandidat.</small>
@@ -84,12 +89,12 @@ field('payload',$payload);field('sig',hash_hmac('sha256',$payload,$_SESSION['sig
 <article><h2><?=isset($result['line'])?'Baris '.$result['line'].' · ':''?><?=e($result['label'])?></h2>
 <?php if(isset($result['error'])):?><p class="error"><?=e($result['error'])?></p>
 <?php else:$d=$result['data'];if(!$d['rows']):?><p>Belum ada lokasi terverifikasi yang aktif dengan pin valid. Periksa master bersama HR.</p>
-<?php else:?><p><?=e($d['warning'])?></p><div class="cards">
+<?php else:?><p><?=e($d['warning'])?> · <?=$d['coverage']?> lokasi dibandingkan.</p><div class="cards">
 <?php foreach($d['rows'] as $i=>$dc):?>
 <section><small>✓ Terverifikasi · <?=e($dc['region'])?></small><h3><?=$i+1?>. <?=e($dc['name'])?></h3>
 Jarak garis lurus <b><?=number_format($dc['straight'],1,',','.')?> km</b><br>
-Jarak jalan <b><?=$dc['road']===null?'tidak tersedia':number_format($dc['road'],1,',','.').' km'?></b>
-<?php if($dc['minutes']!==null):?><br>Estimasi <?=round($dc['minutes'])?> menit<?php endif;?>
+Estimasi jarak jalan <b><?=$dc['road']===null?'tidak tersedia':number_format($dc['road'],1,',','.').' km'?></b>
+<?php if($dc['minutes']!==null):?><br>Estimasi waktu tanpa lalu lintas langsung <?=round($dc['minutes'])?> menit<?php endif;?>
 <p><?php maps('https://www.google.com/maps/dir/?api=1&destination='.$dc['lat'].','.$dc['lon'],'Navigasi ke lokasi')?></p>
 </section><?php endforeach;?></div><?php endif;endif;?></article>
 <?php endforeach;endif;?>

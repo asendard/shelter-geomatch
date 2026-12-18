@@ -11,11 +11,15 @@ if(!$key)stop(503,'Geoapify belum aktif.');
 $breaker=hash('sha256','geo-errors');
 if(sql('SELECT hits FROM sgm_limits WHERE bucket=? AND expires>UNIX_TIMESTAMP()',[$breaker])->fetchColumn()>=3)stop(503,'Layanan dijeda. Gunakan koordinat atau coba lagi nanti.');
 if(!limitHit('geo'.$ip,30,60)||!reserveCredits(1))stop(429,'Batas pencarian tercapai. Gunakan koordinat pin.');
-session_write_close();
+
 
 try{
  $out=autocomplete($q,$key);
  sql('DELETE FROM sgm_limits WHERE bucket=?',[$breaker]);
+ $_SESSION['quality']=[];
+ foreach($out as $place){
+  $_SESSION['quality'][pinText([$place['latitude'],$place['longitude']])]=[$place['type'],$place['confidence']];
+ }
  echo json_encode($out,JSON_THROW_ON_ERROR);
 }catch(Throwable $e){
  $code=$e->getCode();

@@ -54,17 +54,37 @@ function rankDC(array $p,array $rows,array $cfg):array {
    usort($routed,$sort('road'));
    $all=$routed;
    $method=$cfg["routing"]==="geoapify"?"geoapify":"osrm";
-   $warning='Urutan berdasarkan jarak jalan. Estimasi waktu tanpa lalu lintas langsung.';
-  }catch(Throwable){$warning='Rute gagal atau tidak lengkap. Hanya jarak garis lurus yang digunakan.';}
+   $profile=$method==='geoapify'?'motor':'mobil';
+   $warning="Urutan berdasarkan jarak jalan ($profile) untuk seluruh lokasi layak. Estimasi waktu tanpa lalu lintas langsung.";
+  }catch(Throwable $e){
+   $reason=match($e->getCode()){
+    429=>'Batas permintaan atau anggaran rute tercapai.',
+    401,403=>'Penyedia menolak akses rute.',
+    422=>'Rute di luar cakupan uji 60 km.',
+    default=>'Rute gagal atau tidak lengkap.'
+   };
+   $warning=$reason.' Hanya jarak garis lurus yang digunakan.';}
  }
  return ['method'=>$method,'warning'=>$warning,'rows'=>array_slice($all,0,3),'coverage'=>count($all),'total'=>count($active)];
+}
+function locationType(string $type):string{
+ return match($type){
+  'building'=>'Bangunan','street'=>'Jalan','amenity'=>'Tempat umum','manual'=>'Pin manual',
+  'adjusted'=>'Pin disesuaikan di peta','local'=>'Perkiraan wilayah GeoNames',
+  default=>'Wilayah atau lokasi umum (perkiraan)'
+ };
+}
+function confidence($v):?float{
+ return is_numeric($v)&&$v>=0&&$v<=1?(float)$v:null;
 }
 function suggestions(array $data):array{
  if(!is_array($data['results']??null))throw new RuntimeException();
  $out=[];
  foreach($data['results'] as $r){
   $p=point($r['lat']??null,$r['lon']??null);
-  if(inIndonesia($p)&&is_string($r['formatted']??null))$out[]=['address'=>$r['formatted'],'latitude'=>$p[0],'longitude'=>$p[1]];
+  if(inIndonesia($p)&&is_string($r['formatted']??null))$out[]=['address'=>$r['formatted'],'latitude'=>$p[0],'longitude'=>$p[1],
+    'type'=>locationType($r['result_type']??''),
+    'confidence'=>confidence($r['rank']['confidence']??null)];
  }
  return array_slice($out,0,5);
 }
