@@ -40,3 +40,6 @@ Backlog prioritas berikutnya adalah rotasi dan pengujian live provider, pembukti
 4. Portal kandidat demonstrasi ditunda hingga validasi P0 selesai. Pengajuan publik perlu consent, undangan, idempotensi, retensi, kontrol penyalahgunaan serta persetujuan. Tidak ada aturan usia.
 5. Uji Lighthouse, pembaca layar, perangkat nyata, lintas browser, file kompleks dan TLS. Lanjutkan ekspor XLSX, antrean massal, SSO/2FA, CI/CD dan integrasi lanjutan sesuai PRD.
 
+
+## SGM-027
+GO untuk demo dan tinjauan lokal. NO-GO pilot dan produksi. Master 32, pin usulan 29, terverifikasi 0. Senen, CP Kosambi Baru dan Ujung Menteng memerlukan pin manual. HR meninjau semua usulan dan menjalankan UAT. Belum ada deployment.

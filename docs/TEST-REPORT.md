@@ -48,3 +48,6 @@ php setup.php demo
 ```
 Skrip membuat akun acak pada skema QA, menjalankan server sementara port 8037 dengan provider mati, memperbarui screenshot sintetis dan menutup server. Jangan gunakan akun atau data produksi.
 
+
+## SGM-027
+PASS 42 pemeriksaan PHP dan sintaks JS. Edge menguji autocomplete live Manggarai, koreksi pin, tiga rute motor sintetis, pemisahan 8030/8031 serta hasil kosong operasional. Satu kegagalan sementara memicu fallback Haversine. Uji ulang demo lulus setelah timeout dinaikkan. Perbandingan Monas ke Gambir dan Istiqlal menunjukkan urutan sama dengan Maps dan jarak berbeda.

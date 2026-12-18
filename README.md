@@ -30,3 +30,6 @@ Routing opsional. Untuk uji sintetis berizin, mode motor aktif pada demo jika ku
 - [Pengujian](docs/TEST-REPORT.md) · [Keputusan rilis dan backlog](docs/RELEASE-REPORT.md)
 - [Migrasi](docs/MIGRATION.md) · [Deployment](docs/DEPLOY.md) · [Pemulihan](docs/RUNBOOK.md) · [Keputusan teknis](docs/DECISIONS.md)
 
+
+## SGM-027
+Jalankan .\local.ps1 -Operational untuk port 8031. Tambahkan -PublicLandmarks untuk menguji Geoapify dan peta memakai patokan publik. Demo memakai port 8030. Antrean tinjauan HR tersedia di storage/review-summary.csv lokal.
