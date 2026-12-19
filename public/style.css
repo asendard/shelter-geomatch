@@ -34,7 +34,7 @@ section{background:white;border:1px solid var(--line);padding:clamp(16px,2vw,28p
 .split,.cards{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px}
 .cards{grid-template-columns:repeat(auto-fit,minmax(min(230px,100%),1fr))}
 .cards section:first-child{border-top:4px solid var(--mint)}
-article{margin-top:28px}
+article{margin-top:28px;scroll-margin-top:16px}
 label{display:block;font-weight:600;margin:14px 0 6px}
 input,button,select{font:inherit;padding:11px 13px;border:1px solid #91a4b8;border-radius:8px;max-width:100%;min-height:46px}
 input,select{color:inherit;width:100%;display:block;background:white;font-weight:400;margin:5px 0}
@@ -85,3 +85,34 @@ nav a.portal{margin-top:20px;border:1px solid #7190ab}
 #addressSuggestions button{margin:0}
 #addressSuggestions p{margin:6px}
 #map .leaflet-control-attribution{font-size:12px;max-width:100%}
+
+[hidden]{display:none!important}
+.client,.options,#copy{display:flex;align-items:end;gap:12px;flex-wrap:wrap}
+.client label,.options label,#copy label{flex:1;min-width:0;margin:0}
+.client label{white-space:nowrap;display:flex;align-items:center;gap:12px;max-width:340px}
+.client button,#copy button{margin:5px 0}
+.client{margin-bottom:12px}
+.options{margin-top:15px}
+.options label{font-size:15px}
+.search label[for=addressInput]{font-size:20px;margin-top:0}
+#addressInput{min-height:54px;font-size:18px}
+#preview{width:100%}
+button:disabled{opacity:.7;cursor:wait}
+.cards section{padding:18px}
+.cards section:first-child{background:#effcf8;border-color:var(--mint)}
+.cards.preview section:first-child{background:#fff9ec;border-color:#ddaa4a}
+.cards a{display:inline-flex;align-items:center;min-height:44px}
+.cards .distance{font-size:24px;letter-spacing:-.04em}
+.label{font-weight:600;color:var(--teal)}
+#copy{margin:15px 0 28px}
+#copyStatus,textarea{width:100%}
+textarea{font:inherit;min-height:160px}
+#issued{font-family:monospace;user-select:all}
+.split+section{margin-top:18px}
+@media(max-width:520px){
+ nav a{flex-basis:23%}
+ nav a:only-child{flex-basis:100%}
+ .client label,#copy label{flex-basis:100%}
+ .options input,.options select{padding:10px 7px;font-size:16px}
+ #copy{gap:2px}
+}

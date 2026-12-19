@@ -5,7 +5,7 @@ const list=document.getElementById('addressSuggestions');
 const statusText=document.getElementById('selectedLocation');
 const filter=document.querySelector('#filter'),state=document.querySelector('#state');
 function filterRows(){
- for(const el of document.querySelectorAll('details')){
+ for(const el of document.querySelectorAll('details[data-status]')){
   el.hidden=!el.querySelector('summary').textContent.toLowerCase().includes(filter.value.toLowerCase()) || !!state.value&&el.dataset.status!==state.value;
  }
 }
@@ -22,18 +22,14 @@ if(mapNode && window.L){
  const editable=mapNode.dataset.edit==='1';
  const markers=points.map((p,i)=>L.marker(p,{draggable:editable&&i===0,title:i?'Rekomendasi '+i:'Domisili',icon:L.divIcon({html:i?String(i):'D',className:i?'site':'origin',iconSize:[30,30]})}).addTo(m));
  if(editable){
-  const review=document.querySelector('#confirmPin');
+  const review=input.form;
   function adjust({lat,lng}){
    const point=lat.toFixed(7)+','+lng.toFixed(7);
    markers[0].setLatLng([lat,lng]);
    review.elements.coordinates.value=point;
    review.elements.location.value=point;
    review.elements.source.value='adjusted';
-   review.elements.action.value='preview';
-   review.querySelector('button').textContent='Periksa pin baru';
-   document.querySelector('#quality').textContent='Pin disesuaikan. Periksa kembali sebelum mencari.';
-   document.querySelector('#pinDisplay span').textContent=point;
-   document.querySelector('#pinDisplay a').href='https://www.google.com/maps/search/?api=1&query='+encodeURIComponent(point);
+   review.requestSubmit();
   }
   markers[0].on('dragend',()=>adjust(markers[0].getLatLng()));
   m.on('click',event=>adjust(event.latlng));
@@ -43,7 +39,8 @@ if(mapNode && window.L){
 if(mapNode&&!window.L)document.querySelector('#mapInfo').textContent='Peta tidak tersedia. Gunakan tautan Maps.';
 if(input){
  const form=input.closest('form'),gps=document.querySelector('#gps');
- let timer,controller,directory;
+ const cache=new Map();
+ let timer,controller,directory,submitting=false;
  const direct=v=>/^https?:\/\//i.test(v)||/^[-+\d.,\s]+$/.test(v);
  async function areas(){
   if(!directory){
@@ -64,7 +61,8 @@ if(input){
   if(form.elements.source)form.elements.source.value=place.type?'geo':'local';
   statusText.textContent=(place.type||'Wilayah perkiraan')+'. Periksa kembali sebelum melanjutkan.';
   list.replaceChildren();
-  document.querySelector('#preview').focus();
+  if(gps){document.querySelector('#preview').focus();return;}
+  form.requestSubmit();
  }
  function options(places){
   for(const place of places){
@@ -80,6 +78,10 @@ if(input){
   return {address:name+' · Jakarta (perkiraan wilayah '+lat+', '+lon+')',latitude:lat,longitude:lon};
  }
  async function search(q){
+  clearTimeout(timer);
+  controller?.abort();
+  const cached=cache.get(q.toLowerCase());
+  if(cached && cached.until>Date.now()){controller=null;list.replaceChildren();options(cached.data);return;}
   const active=controller=new AbortController();
   const timeout=setTimeout(()=>active.abort('timeout'),9000);
   let reason='';
@@ -90,7 +92,11 @@ if(input){
     const data=await res.json();
     if(active!==controller)return;
     if([401,403].includes(res.status)){message('Sesi berakhir. Muat ulang dan masuk kembali.');return;}
-    if(res.ok&&Array.isArray(data)&&data.length){list.replaceChildren();options(data);return;}
+    if(res.ok&&Array.isArray(data)&&data.length){
+     if(cache.size>=15)cache.delete(cache.keys().next().value);
+     cache.set(q.toLowerCase(),{data,until:Date.now()+300000});
+     list.replaceChildren();options(data);return;
+    }
     reason=data.error||'Alamat belum ditemukan.';
    }
   }catch{reason='Pencarian online gagal.';}
@@ -146,15 +152,39 @@ if(input){
    options([area(nearest)]);
   },fail,{timeout:8000});
  });
+ form.elements.count?.addEventListener('change',()=>{if(coords.value)form.requestSubmit();});
+ window.addEventListener('pageshow',()=>{submitting=false;document.querySelector('#preview').disabled=false;});
  form.addEventListener('submit',e=>{
+  if(submitting){e.preventDefault();return;}
   clearTimeout(timer);controller?.abort();controller=null;
   if(!coords.value&&!direct(input.value.trim())){
    e.preventDefault();
    if(list.querySelector('.address-option'))list.querySelector('.address-option').focus();
    else if(input.value.trim().length>=3)search(input.value.trim());
    else message('Ketik minimal tiga karakter.');
+  }else if(!gps){
+   submitting=true;
+   document.querySelector('#preview').disabled=true;
+   statusText.textContent='Membandingkan jarak lokasi…';
   }
  });
+}
+document.querySelector('#whatsapp')?.addEventListener('click',async()=>{
+ const field=document.querySelector('#waText');
+ const name=document.querySelector('#recipient').value.trim();
+ const message=(name?'Halo '+name+',\n':'')+field.defaultValue;
+ const note=document.querySelector('#copyStatus');
+ field.hidden=true;
+ try{
+  await navigator.clipboard.writeText(message);
+  note.textContent='Pesan disalin. Periksa isinya sebelum mengirim.';
+ }catch{
+  note.textContent='Salin teks di bawah secara manual.';
+  field.value=message;field.hidden=false;field.select();
+ }
+});
+if(document.querySelector('#search') && document.querySelector('.result')){
+ document.querySelector('.result').scrollIntoView({block:'start'});
 }
 for(const button of document.querySelectorAll('.apply-pin')){
  button.addEventListener('click',()=>{
@@ -166,7 +196,7 @@ for(const button of document.querySelectorAll('.apply-pin')){
   form.elements.note.focus();
  });
 }
-for(const form of document.querySelectorAll('details form')){
+for(const form of document.querySelectorAll('details[data-status] form')){
  const preview=form.querySelector('.preview-pin');
  const update=()=>{
   const lat=form.elements.lat.value,lon=form.elements.lon.value;
@@ -177,4 +207,3 @@ for(const form of document.querySelectorAll('details form')){
  form.closest('details').addEventListener('click',update);
  update();
 }
-

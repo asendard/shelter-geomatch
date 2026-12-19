@@ -4,7 +4,7 @@ function getJson(string $url,?array $body=null): array {
     curl_setopt_array($ch,[
         CURLOPT_RETURNTRANSFER=>true, CURLOPT_TIMEOUT=>7, CURLOPT_CONNECTTIMEOUT=>3,
         CURLOPT_FOLLOWLOCATION=>false, CURLOPT_PROTOCOLS=>CURLPROTO_HTTP|CURLPROTO_HTTPS,
-        CURLOPT_USERAGENT=>'ShelterGeoMatch/0.4.0'
+        CURLOPT_USERAGENT=>'ShelterGeoMatch/1.0.0'
     ]);
     if($body!==null)curl_setopt_array($ch,[CURLOPT_POST=>true,CURLOPT_HTTPHEADER=>["Content-Type: application/json"],CURLOPT_POSTFIELDS=>json_encode($body,JSON_THROW_ON_ERROR)]);
     $body=curl_exec($ch);
@@ -15,10 +15,10 @@ function getJson(string $url,?array $body=null): array {
 
 function autocomplete(string $query,string $key,?callable $fetch=null):array {
     $url='https://api.geoapify.com/v1/geocode/autocomplete?'.http_build_query([
-        'text'=>$query,'filter'=>'countrycode:id','bias'=>'proximity:106.8456,-6.2088',
-        'lang'=>'id','limit'=>5,'format'=>'json','apiKey'=>$key
+        'text'=>preg_match('/^pasar\s+rebo(?:,?\s+jakarta(?:\s+timur)?)?$/i',trim($query))?'Kecamatan Pasar Rebo, Jakarta Timur':$query,'filter'=>'countrycode:id','bias'=>'proximity:106.8456,-6.2088','limit'=>12,
+        'lang'=>'id','format'=>'json','apiKey'=>$key
     ]);
-    return suggestions(($fetch ?? 'getJson')($url));
+    return suggestions(($fetch ?? 'getJson')($url),$query);
 }
 
 function geocodeError(int $code):array {
@@ -41,11 +41,12 @@ function matrixTable(array $origin,array $targets,string $key,?callable $fetch=n
  if(count($cells)!==count($targets))throw new RuntimeException();
  $distances=$durations=[];
  foreach($cells as $i=>$cell){
-  if(($cell['source_index']??0)!==0||($cell['target_index']??$i)!==$i||!is_numeric($cell['distance']??null)||!is_numeric($cell['time']??null)
+  $index=$cell['target_index']??$i;
+  if(($cell['source_index']??0)!==0||!is_int($index)||!isset($targets[$index])||isset($distances[$index])||!is_numeric($cell['distance']??null)||!is_numeric($cell['time']??null)
     ||$cell['distance']<0||$cell['time']<0)throw new RuntimeException();
-  $distances[]=$cell['distance'];
-  $durations[]=$cell['time'];
+  $distances[$index]=$cell['distance'];
+  $durations[$index]=$cell['time'];
  }
+ ksort($distances);ksort($durations);
  return ['code'=>'Ok','distances'=>[$distances],'durations'=>[$durations]];
 }
-

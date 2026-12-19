@@ -11,3 +11,4 @@
 *.log
 *.sql.gz
 /node_modules/
+/dist/

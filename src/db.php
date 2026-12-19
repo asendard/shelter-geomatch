@@ -1,4 +1,5 @@
 <?php
+ini_set('zend.exception_ignore_args','1');
 $cfg=require dirname(__DIR__).'/config.php';
 if (!$cfg['dsn'] || !$cfg['user']) throw new RuntimeException('Konfigurasi belum lengkap.');
 $db=new PDO($cfg['dsn'],$cfg['user'],$cfg['password'],[

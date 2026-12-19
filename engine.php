@@ -20,16 +20,66 @@ function parsePoint(string $s):?array {
 
 function km(array $a,array $b): float { $x=deg2rad($b[0]-$a[0]);$y=deg2rad($b[1]-$a[1]);$h=sin($x/2)**2+cos(deg2rad($a[0]))*cos(deg2rad($b[0]))*sin($y/2)**2;return 12742.0176*asin(sqrt(min(1,max(0,$h)))); }
 require_once __DIR__.'/src/provider.php';
+
+function officialPin(array $row):bool {
+    return (int)($row['is_active']??1)===1 && (int)($row['verified']??0)===1
+        && empty($row['needs_review']) && inIndonesia(point($row['lat']??null,$row['lon']??null));
+}
+
+function locationGroups(array $rows,array $drafts=[]):array {
+    $groups=['official'=>[], 'preview'=>[], 'missing'=>[], 'total'=>0];
+    foreach($rows as $row){
+        if((int)($row['is_active']??1)!==1)continue;
+        $groups['total']++;
+        if(officialPin($row)){
+            $groups['official'][]=$row;
+            continue;
+        }
+        $pin=point($row['lat']??null,$row['lon']??null);
+        if(!inIndonesia($pin)){
+            $draft=$drafts[$row['name']??'']??null;
+            if(($row['maps_url']??'')!=='' && ($draft['url']??null)===$row['maps_url']){
+                $pin=point($draft['point'][0]??null,$draft['point'][1]??null);
+            }
+        }
+        if(!inIndonesia($pin)){
+            $groups['missing'][]=$row;
+            continue;
+        }
+        [$row['lat'],$row['lon']]=$pin;
+        $row['provisional']=true;
+        $groups['preview'][]=$row;
+    }
+    return $groups;
+}
+
+function proximity(float $distance,array $limits=[]):string {
+    $defaults=[3,5,8,12,20];
+    if(count($limits)!==5)$limits=$defaults;
+    foreach($limits as $i=>$v){
+        if(!is_numeric($v)||!is_finite((float)$v)||$v<=($limits[$i-1]??0)){
+            $limits=$defaults;
+            break;
+        }
+    }
+    $labels=['Sangat dekat','Dekat','Cukup dekat','Cukup jauh','Jauh'];
+    foreach($limits as $i=>$bound)if($distance<=$bound)return $labels[$i];
+    return 'Sangat jauh';
+}
+
+// Batch exports and simulation always take the verified-only path.
 function rankDC(array $p,array $rows,array $cfg):array {
- $active=array_filter($rows,fn($r)=>($r['is_active']??1)==1);
- $all=[];
- foreach($active as $r){
-  $q=point($r['lat'],$r['lon']);
-  if(!$q || !$r['verified'] || !empty($r['needs_review']) || (isset($r['is_active'])&&!inIndonesia($q)))continue;
-  $r['straight']=km($p,$q);
+    return rankGroups($p,locationGroups($rows),$cfg,false);
+}
+
+function rankGroups(array $p,array $groups,array $cfg,bool $includePreview):array {
+ $all=$groups['official'];
+ if($includePreview)$all=array_merge($all,$groups['preview']);
+ foreach($all as &$r){
+  $r['straight']=km($p,[$r['lat'],$r['lon']]);
   $r['road']=$r['minutes']=null;
-  $all[]=$r;
  }
+ unset($r);
  $sort=fn($field)=>fn($a,$b)=>($a[$field]<=>$b[$field]) ?: (($a['id']??0)<=>($b['id']??0));
  usort($all,$sort('straight'));
  $method='haversine';
@@ -60,12 +110,24 @@ function rankDC(array $p,array $rows,array $cfg):array {
    $reason=match($e->getCode()){
     429=>'Batas permintaan atau anggaran rute tercapai.',
     401,403=>'Penyedia menolak akses rute.',
-    422=>'Rute di luar cakupan uji 60 km.',
+    422=>'Rute di luar cakupan penyedia.',
     default=>'Rute gagal atau tidak lengkap.'
    };
    $warning=$reason.' Hanya jarak garis lurus yang digunakan.';}
  }
- return ['method'=>$method,'warning'=>$warning,'rows'=>array_slice($all,0,3),'coverage'=>count($all),'total'=>count($active)];
+ // Split only after routing the entire set. A partial matrix invalidates the whole ranking.
+ $limit=$cfg['recommendations']??3;
+ $radius=$cfg['radius']??null;
+ $result=['method'=>$method,'warning'=>$warning,'rows'=>[],'preview'=>[],
+          'coverage'=>count($groups['official']),'total'=>$groups['total']];
+ foreach($all as $r){
+    if(is_numeric($radius)&&$radius>0&&$r['straight']>(float)$radius)continue;
+    $key=empty($r['provisional'])?'rows':'preview';
+    if($limit!=='all' && count($result[$key])>=max(1,min(10,(int)$limit)))continue;
+    $r['closeness']=proximity($r['road']??$r['straight'],$cfg['thresholds']??[]);
+    $result[$key][]=$r;
+ }
+ return $result;
 }
 function locationType(string $type):string{
  return match($type){
@@ -77,18 +139,31 @@ function locationType(string $type):string{
 function confidence($v):?float{
  return is_numeric($v)&&$v>=0&&$v<=1?(float)$v:null;
 }
-function suggestions(array $data):array{
+function suggestions(array $data,string $query=''):array{
  if(!is_array($data['results']??null))throw new RuntimeException();
  $out=[];
  foreach($data['results'] as $r){
   $p=point($r['lat']??null,$r['lon']??null);
-  if(inIndonesia($p)&&is_string($r['formatted']??null))$out[]=['address'=>$r['formatted'],'latitude'=>$p[0],'longitude'=>$p[1],
+  if(!inIndonesia($p)||!is_string($r['formatted']??null))continue;
+  $address=$r['formatted'];
+  foreach(['name','district','city','county','state'] as $field){
+   $part=$r[$field]??'';
+   if($part && stripos($address,$part)===false)$address=$part.', '.$address;
+  }
+  $out[]=['address'=>$address,'latitude'=>$p[0],'longitude'=>$p[1],
     'type'=>locationType($r['result_type']??''),
     'confidence'=>confidence($r['rank']['confidence']??null)];
  }
- return array_slice($out,0,5);
+ // Retain provider order within each geographic preference. Never filter out other regions.
+ $priority=static function($place)use($query){
+    $address=$place['address'];
+    $area=$place['type']===locationType('area');
+    if($area && preg_match('/^pasar\s+rebo(?:,?\s+jakarta(?:\s+timur)?)?$/i',trim($query))
+        && preg_match('/Jakarta Timur|East Jakarta/i',$address) && stripos($address,'Pasar Rebo')!==false)return -1;
+    $exact=$query!==''&&preg_match('/(?:^|,\s*)(?:Kecamatan\s+)?'.preg_quote(trim($query),'/').'(?:,|$)/iu',$address);
+    $region=preg_match('/Jakarta/i',$address)?0:(preg_match('/Bogor|Depok|Tangerang|Bekasi/i',$address)?4:8);
+    return $region+($area&&$exact?0:($exact?1:2));
+ };
+ usort($out,fn($a,$b)=>$priority($a)<=>$priority($b));
+ return array_slice($out,0,6);
 }
-
-
-
-
