@@ -1,56 +1,38 @@
-# QA v0.4.0 RC · 18 Desember 2026
+# QA SGM-032 · 19 Desember 2026
 
-- PASS regresi 5, geospasial 27, provider 8 dan kontrak matrix 2. Lint PHP dan JS. Uji reservasi kredit pada MySQL dalam transaksi yang di-rollback.
-- PASS Edge Playwright pada DB QA terpisah. Cengkareng Jakarta, Cipinang, Tebet, Kalibata dan Palmerah menampilkan pilihan GeoNames nyata dengan koordinat. Respons sukses Geoapify disimulasikan terpisah. Sesi, CSRF, hak tiga peran, impor CSV/XLSX, ekspor, lockout, marker, cakupan 3/4, data master simulasi dan portal kandidat lulus. GPS simulasi browser, keyboard, 320, 360, 390, 768 dan 1366 px. Axe sampel hasil 360 dan 1366 tanpa temuan pada aturan yang diperiksa. Tile OSM nyata dimuat pada pengujian TEST_TILES=1. [Desktop](ui-1366.png) dan [kandidat](candidate.png).
-- PASS PowerShell baru -Check untuk kedua DB, DPAPI dengan nilai acak terisolasi. XAMPP memuat OpenSSL di php.ini baris 932 dan 974. Global tidak diubah.
-- FAIL awal teratasi. Presisi koordinat panjang hilang saat implode lalu perbandingan strict menolak konfirmasi. pinText menjaga round trip JSON.
-- BLOCKED autentikasi live Geoapify. Sebelum perubahan, DB demo tidak memiliki bucket global atau audit provider. Server lama tidak mengirim bukti kesalahan provider. CLI PHP mencapai API lewat TLS dan menerima 401 tanpa kunci. Ini tidak membuktikan masalah kuota, kunci atau browser di sesi lama. Skrip lama hanya mewarisi environment saat server dimulai. Kunci yang pernah terbuka tidak dibaca, diuji atau dicetak. Kunci baru belum tersedia.
-- NOT TESTED akun Geoapify nyata, GPS fisik, OSRM live, kegagalan tile di jaringan putus, uji beban, staging dan UAT. Gunakan prosedur reproduksi di bawah ditambah php tests/budget.php melalui tests/run.ps1 pada DB kosong baru. Uji akses jaringan peta hanya dengan TEST_TILES=1.
+PASS berarti pemeriksaan dijalankan dan memenuhi ekspektasi. FAIL berarti ekspektasi tidak terpenuhi. BLOCKED memerlukan akses atau prasyarat yang belum tersedia. NOT TESTED belum dijalankan.
 
-## Arsip pengujian sebelumnya
+| Status | Hasil aktual |
+|---|---|
+| PASS | PHP 8.2.0, MySQL 5.7.24 lokal. Lint 30 berkas PHP termasuk pembuat paket dan tiga berkas JS/CJS. Pemeriksaan persyaratan platform Composer produksi dijalankan. Peringatan konfigurasi OpenSSL ganda tetap ada. |
+| PASS | php test.php 5, tests/geo.php 27, tests/provider.php 10 dan tests/placement.php 20 pemeriksaan. Termasuk batas kategori, indeks matriks tertukar, duplikat dan respons parsial, koordinat, tanpa lokasi resmi, radius dan jalur cadangan. Penyedia pada unit test disimulasikan. |
+| PASS | Cadangan dan restore ke skema terpisah. Migrasi diulang pada salinan. 32 rekaman dan akun asli cocok pada seluruh kolom lama yang dibandingkan, termasuk kesamaan hash. |
+| PASS | Edge lewat tests/run.ps1 pada port 8037. Satu akun HR Lead masuk pada tiga proses server PHP baru berturut-turut tanpa dibuat ulang. Sesi berubah saat login. Uji 401, 403, 429, CSRF, akses berkas privat, peran, undangan, aktivasi, masa berlaku, pemakaian ulang, pencabutan sesi, ganti sandi dan penonaktifan lulus. Pemulihan manual dan tanggapan generik diuji. |
+| PASS | Database QA terpisah. Pengujian JNE nonaktif lalu pengaktifan dengan data sintetis, nama DC sama pada dua klien, pencarian dan impor terisolasi serta penolakan ekspor lintas klien. CSV, XLSX, unggahan tak sah dan mitigasi formula CSV diuji. |
+| PASS | Seleksi otomatis, klik koreksi pin, jumlah 1/3/5/10/semua, hasil radius kosong, pemisahan usulan dan salin resmi memakai papan klip simulasi. Demo hanya untuk IT, simulasi kandidat dan GPS sintetis lulus. |
+| PASS | Edge tanpa luapan horizontal pada 320, 360, 390, 768 dan 1366 px. Pemeriksaan axe otomatis pada hasil 360 dan 1366 px tanpa pelanggaran aturan yang dijalankan. Tangkapan layar 360 dan desktop diperiksa lokal. |
+| PASS | Operasional 8031 memberi HTTP 200. Login akun uji sementara berhasil dan akun uji dibersihkan. 32 aktif, 0 resmi, 29 pin usulan, 3 tanpa pin valid. Peta Leaflet memuat empat ubin OSM HTTP 200 saat diperiksa ulang. |
 
+## Pemeriksaan paket
 
-# QA v0.3.0 · 17 Desember 2026
-PASS berarti dijalankan dan sesuai harapan. FAIL menyatakan hasil aktual menyimpang. BLOCKED berarti prasyarat belum tersedia. NOT TESTED berarti belum dijalankan.
+PASS untuk 813 berkas ZIP, integritas CRC dan SHA-256, pemeriksaan nama berkas terlarang serta pola rahasia umum. Pada salinan hasil ekstraksi, kelas SMTP dan pembaca XLSX dimuat, berkas XLSX sintetis terbaca, dan setup.php migrate serta check berhasil dengan database hasil restore. Ini tidak mencakup pengiriman SMTP atau server hosting. Login dan logout di 8031 diuji ulang dengan pemeriksaan akses health.php untuk Recruiter.
 
-|Lingkup|Hasil|Bukti|
+## Pengujian langsung Geoapify
+
+Browser Edge pada 8031 menggunakan patokan publik. Semua saran menghasilkan HTTP 200 dan tiga pratinjau rute motor. Angka berikut merupakan observasi sekali uji dalam km dan tidak menjadi data master. Pengujian ulang untuk Pasar Rebo dan Kalibata dilakukan setelah penyesuaian prioritas wilayah.
+
+| Pencarian | Koordinat pilihan | Estimasi jalan tiga teratas |
 |---|---|---|
-|Baseline dan regresi|PASS|php test.php 5 pemeriksaan sebelum dan sesudah|
-|Sintaks|PASS|php -l 16 file Git, node --check 4 JS/CJS, parser PowerShell 2 skrip|
-|Geo dan impor|PASS|php tests/geo.php 27 pemeriksaan termasuk simetri, 1°, batas, short URL, domain, pin, tie ID, nonaktif, kosong, Top 3, fallback parsial/gagal, respons provider dan formula|
-|Kontrak Geoapify|PASS|php tests/provider.php 8 pemeriksaan transport simulasi, filter, bias, kosong, timeout simulasi, 401/403/429/500, JSON rusak|
-|MySQL 5.7.24|PASS|Dump dan restore ke skema baru. Checksum identik. Migrasi dua kali. 32/32 baris cocok pada ID, nama, wilayah, tautan, lat, lon, verified. 32 aktif, nol verified|
-|Instalasi bersih|PASS|Arsip git, composer install, migrasi dan seed QA kosong, tests/run.ps1 dengan dependensi Node lokal. init-local, migrate dan demo juga diuji terpisah. Prompt interaktif local.ps1 belum diuji oleh pengguna lain|
-|Playwright Edge + MySQL|PASS|Login 3 peran, regenerasi ID, logout, 401/403, lockout keenam, health IT, konfigurasi/sumber privat 404, input manual via keyboard, tautan pendek, Geoapify tanpa kunci 503, saran mock, konfirmasi, 4 marker, 3 kartu dan cakupan 3/4|
-|Impor dan master|PASS|Skrip menyamar ditolak, CSV campuran 1 valid 2 gagal, netralisasi =1 di hasil CSV, XLSX valid, filter dan simpan Delta sintetis tanpa verifikasi|
-|Lebar viewport|PASS|Tidak ada overflow horizontal di halaman hasil Edge. [320](ui-320.png), [360](ui-360.png), [390](ui-390.png), [768](ui-768.png), [1366](ui-1366.png). Inspeksi visual 320 dan 1366|
-|Smoke aksesibilitas|PASS|axe-core pada hasil 360 dan 1366 melaporkan 0 pelanggaran untuk tag wcag2a, wcag2aa, wcag21aa. Tab dan Enter menuju pemeriksaan pin|
-|Composer|PASS|composer audit --locked tanpa advisory pada saat uji. XAMPP memperingatkan OpenSSL dimuat dua kali|
-|Geoapify, OSRM dan tile live|BLOCKED|Kunci dan endpoint berizin tidak tersedia. Tile dinonaktifkan|
-|Deployment privat|BLOCKED|Belum ada akses atau persetujuan target|
-|Lainnya|NOT TESTED|Lighthouse, pembaca layar, ponsel fisik, lintas browser, kuota konkuren, arsip berbahaya kompleks, Excel desktop, rollback layanan penuh, UAT, portal kandidat|
+| Pasar Rebo | -6.32778, 106.85417 | 3,5 / 8,1 / 9,8 |
+| Manggarai | -6.2134963, 106.8509392 | 2,5 / 2,8 / 5,4 |
+| Cengkareng | -6.1490933, 106.734781 | 8,2 / 8,5 / 11,0 |
+| Tebet | -6.226728, 106.8499443 | 2,1 / 3,6 / 5,1 |
+| Kalibata | -6.2623624, 106.8402824 | 2,1 / 4,8 / 6,3 |
 
-FAIL sementara yang diperbaiki. Pengulangan suite di skema yang sama mencapai kuota IP karena login sukses ikut dihitung. Login sukses sekarang mengurangi penghitung IP. Default callable string memicu error PHP 8.2 selama refactor provider, diganti dengan resolusi saat runtime. Suite akhir lulus pada skema baru.
+Pasar Rebo memprioritaskan Kecamatan Pasar Rebo, Jakarta Timur. Uji ulang 1, 5, 10, semua 29, lalu 3 mempertahankan urutan jarak naik dan metode motor. Pengujian langsung dilakukan sebelum penyesuaian cadangan kredit untuk rute dekat. Tes batas kredit terpisah menggunakan transaksi uji. Tidak ada hasil resmi atau waktu lalu lintas langsung yang diasumsikan.
 
-## Reproduksi
-Jalankan dari root proyek. Siapkan MySQL lokal kosong bernama sgm_demo_qa diikuti sufiks unik, SGM_USER dan SGM_PASSWORD melalui terminal privat. Gunakan Edge dan Node. Jalankan pada database QA terpisah setiap kali karena percobaan gagal tetap dihitung.
-```powershell
-composer install
-php test.php
-php tests/geo.php
-php tests/provider.php
-npm install --prefix storage --ignore-scripts playwright-core@1.66.0 axe-core@4.14.1
-$env:SGM_DEMO='1'
-$env:SGM_DSN='mysql:host=127.0.0.1;dbname=sgm_demo_qa01;charset=utf8mb4'
-php setup.php migrate
-php setup.php demo
-.\tests\run.ps1
-```
-Skrip membuat akun acak pada skema QA, menjalankan server sementara port 8037 dengan provider mati, memperbarui screenshot sintetis dan menutup server. Jangan gunakan akun atau data produksi.
+## Batas bukti
 
-
-## SGM-027
-PASS 42 pemeriksaan PHP dan sintaks JS. Edge menguji autocomplete live Manggarai, koreksi pin, tiga rute motor sintetis, pemisahan 8030/8031 serta hasil kosong operasional. Satu kegagalan sementara memicu fallback Haversine. Uji ulang demo lulus setelah timeout dinaikkan. Perbandingan Monas ke Gambir dan Istiqlal menunjukkan urutan sama dengan Maps dan jarak berbeda.
-
-## SGM-028
-Akar masalah: DSN dan autentikasi berfungsi. Demo memiliki 1 akun aktif, sedangkan database operasional memiliki 0 akun. UI memakai pesan generik untuk username tidak ditemukan. Lockout IP operasional tercatat 2/15 dan tidak memblokir login. Akun QA sementara dibuat dan dihapus. Browser login berhasil di 8030 dan 8031 dengan sesi database masing-masing. Master operasional tetap 32.
+- BLOCKED untuk SMTP resmi, akses staging/produksi dan validasi operasional hasil resmi. Tidak tersedia konfigurasi yang disahkan atau pin terverifikasi.
+- NOT TESTED untuk restart Windows, tiga restart PowerShell operasional, perbandingan rute lapangan, izin clipboard asli, penetrasi, uji beban dan UAT HR. Tiga restart PHP terisolasi dan satu server operasional dibedakan.
+- Tidak ada FAIL tersisa pada rangkaian otomatis di atas. Hasil ini tidak mencakup penerimaan bisnis.
