@@ -14,7 +14,8 @@ $d=$result['data'];
 $straight=$d['method']==='haversine';
 $mode=$d['method']==='geoapify'?'motor':'mobil';
 if(!$d['rows']&&!$d['preview']):?>
-<p><?=$radius!==''&&$pin?'Tidak ada lokasi dalam radius ini. Perbesar radius atau kosongkan batas.':'Belum ada lokasi aktif dengan pin '.($pin?'valid':'terverifikasi').'. Periksa master bersama HR.'?></p>
+<p class="method"><?=e($d['warning'])?></p>
+<p><?=($radius!==''||$maxMinutes!=='')&&$pin?'Tidak ada lokasi dalam radius atau batas waktu ini. Perbesar atau kosongkan batas.':'Belum ada lokasi aktif dengan pin '.($pin?'valid':'terverifikasi').'. Periksa master bersama HR.'?></p>
 <?php else:?>
 <p class="method"><?=e($d['warning'])?></p>
 <?php foreach(['rows'=>'Rekomendasi resmi','preview'=>'Perkiraan — belum terverifikasi'] as $key=>$title):
@@ -25,7 +26,7 @@ $draft=$key==='preview';$message=[];?>
 <div class="cards <?=$key?>">
 <?php foreach($d[$key] as $i=>$dc):
 $distance=distanceKm($dc['road']??$dc['straight']);
-$eta=$straight?'':round($dc['minutes']).' menit';
+$eta=$straight?'':ceil($dc['minutes']).' menit';
 $basis=$straight?'garis lurus':'jalan '.$mode;
 if(!$draft)$message[]=($i+1).'. '.$dc['name'].' · '.$dc['region'].' · '.$distance.' '.$basis.
     ($straight?'':' · estimasi '.$eta)."\n".directionUrl($dc);?>
@@ -34,8 +35,8 @@ if(!$draft)$message[]=($i+1).'. '.$dc['name'].' · '.$dc['region'].' · '.$dista
 <h3><?=$i+1?>. <?=e($dc['name'])?></h3>
 <b class="distance"><?=e($distance)?></b> <?=$basis?>
 <small class="label"><?=e($dc['closeness'])?><?=$straight?' · garis lurus':''?></small>
-<?php if($straight):?><small>Jarak jalan dan waktu tidak tersedia</small>
-<?php else:?><b>± <?=$eta?></b> · <?=e(distanceKm($dc['straight']))?> garis lurus<?php endif;?>
+<?php if($straight):?><small><?=$order==='straight'||!$pin?'Tanpa estimasi rute':'Jarak jalan dan waktu tidak tersedia'?></small>
+<?php else:?><b>Estimasi <?=$eta?></b> · <?=e(distanceKm($dc['straight']))?> garis lurus<?php endif;?>
 <div><?php maps(directionUrl($dc),'Navigasi Maps')?></div>
 </section><?php endforeach;?></div>
 <?php if(!$draft&&$pin):?>

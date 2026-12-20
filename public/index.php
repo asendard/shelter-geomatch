@@ -22,8 +22,8 @@ $clientParam=isset($client)&&$client['active']?'&amp;client='.$clientId:'';
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex,nofollow"><meta name="description" content="Shelter GeoMatch • Rekomendasi lokasi penempatan kerja">
 <title>Shelter GeoMatch · Ruang HR</title>
-<link rel="icon" href="pin.svg"><link rel="stylesheet" href="leaflet.css"><link rel="stylesheet" href="style.css?v=100">
-<script defer src="leaflet.js"></script><script defer src="autocomplete.js?v=100"></script></head>
+<link rel="icon" href="pin.svg"><link rel="stylesheet" href="leaflet.css"><link rel="stylesheet" href="style.css?v=101">
+<script defer src="leaflet.js"></script><script defer src="autocomplete.js?v=101"></script></head>
 <body class="<?=$user?'app':'login'?>">
 <aside><div class="brand"><img width="34" src="pin.svg" alt="">Shelter <b>GeoMatch</b></div>
 <p lang="en">Find the right place for the right people.</p>
@@ -37,7 +37,7 @@ $clientParam=isset($client)&&$client['active']?'&amp;client='.$clientId:'';
 <form method="post"><?php token('logout')?><button class="ghost">Keluar</button></form>
 <?php endif;?></aside>
 <main>
-<header><b><?=getenv('SGM_DEMO')==='1'?'SIMULASI IT':'OPERASIONAL'?></b><span><?=$user?e(ROLES[$role]):'Shelter GeoMatch'?> · v1.0</span></header>
+<header><b><?=getenv('SGM_DEMO')==='1'?'SIMULASI IT':'OPERASIONAL'?></b><span><?=$user?e(ROLES[$role]):'Shelter GeoMatch'?> · v1.0.1</span></header>
 <?php if($notice):?><p role="status"><?=e($notice)?></p><?php endif;?>
 <?php if($error):?><p role="alert" class="error"><?=e($error)?></p><?php endif;?>
 <?php if(!$user||$tab==='account'):require __DIR__.'/../src/password-view.php';

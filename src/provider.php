@@ -4,7 +4,7 @@ function getJson(string $url,?array $body=null): array {
     curl_setopt_array($ch,[
         CURLOPT_RETURNTRANSFER=>true, CURLOPT_TIMEOUT=>7, CURLOPT_CONNECTTIMEOUT=>3,
         CURLOPT_FOLLOWLOCATION=>false, CURLOPT_PROTOCOLS=>CURLPROTO_HTTP|CURLPROTO_HTTPS,
-        CURLOPT_USERAGENT=>'ShelterGeoMatch/1.0.0'
+        CURLOPT_USERAGENT=>'ShelterGeoMatch/1.0.1'
     ]);
     if($body!==null)curl_setopt_array($ch,[CURLOPT_POST=>true,CURLOPT_HTTPHEADER=>["Content-Type: application/json"],CURLOPT_POSTFIELDS=>json_encode($body,JSON_THROW_ON_ERROR)]);
     $body=curl_exec($ch);

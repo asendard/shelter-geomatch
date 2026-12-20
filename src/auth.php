@@ -10,6 +10,13 @@ set_exception_handler(function(Throwable $e){
  error_log('SGM '.get_class($e).' '.(int)$e->getCode());
  stop(503,'Layanan belum siap. Periksa konfigurasi dan migrasi bersama IT.');
 });
+// Log a location and severity only. Do not log input or provider URLs.
+if(getenv('SGM_ENV')==='production'){
+ set_error_handler(static function(int $level,string $message,string $file,int $line):bool{
+  if(error_reporting() & $level)error_log('SGM PHP '.$level.' '.basename($file).' '.$line);
+  return true;
+ });
+}
 $https=isset($_SERVER['HTTPS']) && $_SERVER['HTTPS']!=='off';
 $production=getenv('SGM_ENV')==='production';
 if($production && getenv('SGM_DEMO')==='1')stop(403,'Mode ini tidak tersedia.');

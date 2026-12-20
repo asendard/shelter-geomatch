@@ -28,7 +28,7 @@ Bandingkan jumlah, ID, nama, URL, koordinat, revisi, status, peran dan kesamaan 
 4. Untuk pergantian rilis Linux di direktori /srv/sgm, simpan keluaran `readlink -f current`, kemudian gunakan tautan sementara baru dan `mv -T` hanya bila current adalah symlink terverifikasi. Contoh untuk rilis baru
 
 ```sh
-ln -s /srv/sgm/releases/v1.0 current.next
+ln -s /srv/sgm/releases/v1.0.1 current.next
 mv -T current.next current
 ```
 

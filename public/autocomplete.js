@@ -152,6 +152,12 @@ if(input){
    options([area(nearest)]);
   },fail,{timeout:8000});
  });
+ form.elements.sort?.addEventListener('change',()=>{
+  const timed=form.elements.sort.value==='minutes';
+  document.querySelector('#minuteFilter').hidden=!timed;
+  form.elements.max_minutes.disabled=!timed;
+  if(coords.value)form.requestSubmit();
+ });
  form.elements.count?.addEventListener('change',()=>{if(coords.value)form.requestSubmit();});
  window.addEventListener('pageshow',()=>{submitting=false;document.querySelector('#preview').disabled=false;});
  form.addEventListener('submit',e=>{

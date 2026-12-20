@@ -14,6 +14,8 @@ $drafts=($clientId===1&&getenv('SGM_DEMO')!=='1'&&is_file($reviewFile))?
     (json_decode(file_get_contents($reviewFile),true)?:[]):[];
 $count=post('count')===''?'3':post('count');
 $radius=post('radius');
+$order=post('sort')?:'road';
+$maxMinutes=$order==='minutes'?post('max_minutes'):'';
 if($tab==='template'&&$bulk){
  header('Content-Type: text/csv');
  header('Content-Disposition: attachment; filename="geomatch.csv"');
@@ -84,6 +86,10 @@ try{
     throw new DomainException('Periksa jumlah dan radius. Radius harus lebih dari 0 hingga 5.000 km.');
   if($cfg['routing']&&!limitHit('route'.$ip,20,60))$cfg['routing']='';
   $cfg['recommendations']=$count;
+  if(!in_array($order,['road','minutes','straight'],true)||($maxMinutes!==''&&(!is_numeric($maxMinutes)||$maxMinutes<=0||$maxMinutes>10080)))
+    throw new DomainException('Pilih urutan dan batas waktu yang valid (maksimal 10.080 menit).');
+  $cfg['sort']=$order;
+  $cfg['max_minutes']=$maxMinutes;
   $cfg['radius']=$radius;
   $results[]=['label'=>'Rekomendasi resmi','data'=>rankGroups($pin,$groups,$cfg,true)];
  }

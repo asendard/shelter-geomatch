@@ -1,3 +1,13 @@
+# QA SGM-034 · 1.0.1
+
+- PASS untuk lint 29 berkas PHP, 3 JavaScript dan 69 pemeriksaan fungsi. Matriks simulasi menguji pengurutan jarak jalan, durasi dan garis lurus, kombinasi batas km dan menit sebelum pemotongan hasil, serta fallback. Tidak ada klaim pengujian API langsung baru.
+- PASS untuk instalasi ZIP di skema MySQL lokal terpisah, dua migrasi berurutan, check, administrator awal, login akun sama pada tiga proses PHP, RBAC, CSRF, aktivasi, pemulihan manual, kode kedaluwarsa dan bekas, pencabutan sesi, penonaktifan serta pembatasan login.
+- PASS untuk Edge dengan data sintetis, filter dan urutan, pemisahan klien, CSV/XLSX, salin melalui papan klip simulasi dan lebar 320/360/390/768/1366. Server aplikasi dari ZIP menggunakan mode lokal. Mode produksi menolak permintaan HTTP tanpa TLS dalam simulasi CLI.
+- PASS untuk pemeriksaan launcher Windows dan halaman masuk 8031 di Edge (HTTP 200). Peringatan OpenSSL ganda lokal tetap ada.
+- NOT TESTED untuk Linux di hosting, terminasi TLS, SMTP aktual dan UAT HR. Docker lokal tidak aktif. Validasi manual masih diperlukan sebelum pembukaan akses.
+
+---
+
 # QA SGM-032 · 19 Desember 2026
 
 PASS berarti pemeriksaan dijalankan dan memenuhi ekspektasi. FAIL berarti ekspektasi tidak terpenuhi. BLOCKED memerlukan akses atau prasyarat yang belum tersedia. NOT TESTED belum dijalankan.

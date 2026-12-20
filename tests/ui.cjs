@@ -50,7 +50,7 @@ async function acceptance(browser,p,fixture){
  const csrf=await token(p);
  assert.equal(await get(p,'?tab=admin'),403);
  assert.equal(await get(p,'?client=2'),403);
- assert.equal(await get(p,'candidate.php'),403);
+ assert.equal(await get(p,'candidate.php'),process.env.TEST_RELEASE?404:403);
  assert.equal(await get(p,'health.php'),403);
  assert.equal(await post(p,{action:'save'}),403);
  assert.equal(await post(p,{q:'Tebet',csrf},'geoapify.php'),503);
@@ -72,8 +72,15 @@ async function acceptance(browser,p,fixture){
  assert.notEqual(await p.inputValue('#selectedCoordinates'),old);
  assert.match(await p.innerText('#quality'),/disesuaikan/);
  await layouts(p);
+ const sort=async v=>Promise.all([p.waitForNavigation(),p.selectOption('[name=sort]',v)]);
+ await sort('straight');
+ assert.match(await p.innerText('.method'),/Rute tidak diminta/);
+ await sort('minutes');
+ await p.fill('[name=max_minutes]','10');await click(p,'#preview');
+ assert.match(await p.innerText('.method'),/tidak diterapkan/);
+ await sort('road');
  for(const n of ['1','5','10','all','3']){
-  await Promise.all([p.waitForNavigation(),p.selectOption('#search select',n)]);
+  await Promise.all([p.waitForNavigation(),p.selectOption('#search [name=count]',n)]);
   assert.equal(await p.locator('.rows section').count(),n==='all'?12:+n);
  }
  await p.fill('[name=radius]','0.01');await search(p,'-6.2,106.8');

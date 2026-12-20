@@ -31,7 +31,7 @@ if($op==='seed-local'){
  $op=getenv('SGM_DEMO')==='1'?'demo':'master';
 }
 if($op==='migrate'){
- $db->exec(trim(implode('',array_slice(file(__DIR__.'/schema.sql'),2))));
+ $db->exec(file_get_contents(__DIR__.'/schema.sql'));
  foreach(explode(';',file_get_contents(__DIR__.'/migrations/001.sql')) as $q){
   if(!trim($q)) continue;
   if(str_contains($q,'ALTER TABLE') && sql('SELECT COUNT(*) FROM sgm_migrations WHERE version=1')->fetchColumn()) break;
@@ -40,7 +40,9 @@ if($op==='migrate'){
  require __DIR__.'/migrations/002.php';
 }elseif($op==='invite-team'){
  if(getenv('SGM_DEMO')==='1')exit(1);
- foreach(['husni','bella','cucun','fadly'] as $name){
+ $team=trim((string)getenv('SGM_INVITE_TEAM'));
+ if($team==='')throw new RuntimeException('Isi SGM_INVITE_TEAM dengan nama pengguna yang disetujui.');
+ foreach(array_map('accountName',explode(',',$team)) as $name){
     if(!sql('SELECT id FROM sgm_users WHERE username=?',[$name])->fetchColumn()){
         invite($name,'hr_staff');
         sql("INSERT INTO sgm_audit(event,target_user) VALUES('invite',LAST_INSERT_ID())");
@@ -58,13 +60,16 @@ if($op==='migrate'){
  sql("INSERT INTO sgm_audit(event,target_user) VALUES('cli_create',LAST_INSERT_ID())");
 }elseif(in_array($op,['demo','master'],true)){
  $demo=$op==='demo';
- if($demo !== (getenv('SGM_DEMO')==='1') || $demo !== str_starts_with(sql('SELECT DATABASE()')->fetchColumn(),'sgm_demo') || sql('SELECT COUNT(*) FROM dc')->fetchColumn()) exit("Periksa mode dan gunakan tabel kosong.\n");
+ if($demo !== (getenv('SGM_DEMO')==='1') || $demo !== str_starts_with(sql('SELECT DATABASE()')->fetchColumn(),'sgm_demo') || sql('SELECT COUNT(*) FROM dc')->fetchColumn()) throw new RuntimeException('Periksa mode dan gunakan tabel kosong.');
  $db->beginTransaction();
  $path=__DIR__.($demo?'/tests/demo.csv':'/master.csv');
  if(!is_file($path))throw new RuntimeException('Berkas master privat belum tersedia.');
  $f=fopen($path,'r');
- fgetcsv($f);
+ if(fgetcsv($f,0,',','"','')!==($demo?['name','region','maps_url','lat','lon','verified']:['name','region','maps_url','lat','lon']))throw new RuntimeException('Header master tidak sesuai.');
+ require_once __DIR__.'/engine.php';
  while($r=fgetcsv($f,0,',','"','')){
+  if(count($r)!==($demo?6:5)||!trim($r[0])||!trim($r[1])||
+     (($r[3]!==''||$r[4]!=='')&&!inIndonesia(point($r[3],$r[4]))))throw new RuntimeException('Periksa baris dan koordinat master.');
   sql('INSERT INTO dc(name,region,maps_url,lat,lon,verified) VALUES(?,?,?,?,?,?)',[$r[0],$r[1],$r[2],$r[3]===''?null:$r[3],$r[4]===''?null:$r[4],$demo?(int)$r[5]:0]);
  }
  $db->commit();

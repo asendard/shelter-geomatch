@@ -1,5 +1,9 @@
 # Shelter GeoMatch
 
+## 1.0.1 · SGM-034
+
+- Pilihan urutan dan batas kilometer serta menit, validasi master baca-saja, skema portabel, undangan via lingkungan CLI, dan distribusi privat.
+
 ## 1.0.0 · SGM-032 · 19 Desember 2026 · kandidat rilis internal
 
 - Operasional 8031 sebagai bawaan, demo 8030 hanya untuk IT. Startup biasa hanya memeriksa instalasi.

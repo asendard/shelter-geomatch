@@ -84,7 +84,9 @@ function rankGroups(array $p,array $groups,array $cfg,bool $includePreview):arra
  usort($all,$sort('straight'));
  $method='haversine';
  $warning='Jarak jalan tidak tersedia. Urutan berdasarkan jarak garis lurus.';
- if($all && $cfg['routing']){
+ $requested=$cfg['sort']??'road';
+ if($requested==='straight')$warning='Urutan dan batas jarak berdasarkan garis lurus. Rute tidak diminta.';
+ elseif($all && $cfg['routing']){
   try{
    if($cfg["routing"]==="geoapify")$data=useMatrix($p,$all);else{
    $coords=implode(';',array_map(fn($q)=>$q[1].','.$q[0],array_merge([$p],array_map(fn($r)=>[$r['lat'],$r['lon']],$all))));
@@ -101,11 +103,12 @@ function rankGroups(array $p,array $groups,array $cfg,bool $includePreview):arra
     $r['minutes']=$t/60;
     $routed[]=$r;
    }
-   usort($routed,$sort('road'));
+   usort($routed,$sort($requested==='minutes'?'minutes':'road'));
    $all=$routed;
    $method=$cfg["routing"]==="geoapify"?"geoapify":"osrm";
    $profile=$method==='geoapify'?'motor':'mobil';
-   $warning="Urutan berdasarkan jarak jalan ($profile) untuk seluruh lokasi layak. Estimasi waktu tanpa lalu lintas langsung.";
+   $basis=$requested==='minutes'?'waktu tercepat':'jarak jalan';
+   $warning="Urutan berdasarkan $basis ($profile) untuk seluruh lokasi layak. Estimasi waktu tanpa lalu lintas langsung.";
   }catch(Throwable $e){
    $reason=match($e->getCode()){
     429=>'Batas permintaan atau anggaran rute tercapai.',
@@ -118,10 +121,17 @@ function rankGroups(array $p,array $groups,array $cfg,bool $includePreview):arra
  // Split only after routing the entire set. A partial matrix invalidates the whole ranking.
  $limit=$cfg['recommendations']??3;
  $radius=$cfg['radius']??null;
- $result=['method'=>$method,'warning'=>$warning,'rows'=>[],'preview'=>[],
+ $straight=$method==='haversine';
+ $minutes=$requested==='minutes'?($cfg['max_minutes']??null):null;
+ if($straight&&$requested!=='straight'){
+    if($radius)$warning.=' Batas km memakai garis lurus.';
+    if($minutes)$warning.=' Batas menit tidak dapat diperiksa dan tidak diterapkan.';
+ }
+ $result=['sort'=>$straight?'straight':$requested,'method'=>$method,'warning'=>$warning,'rows'=>[],'preview'=>[],
           'coverage'=>count($groups['official']),'total'=>$groups['total']];
  foreach($all as $r){
-    if(is_numeric($radius)&&$radius>0&&$r['straight']>(float)$radius)continue;
+    if(is_numeric($radius)&&$radius>0&&($r['road']??$r['straight'])>(float)$radius)continue;
+    if(!$straight&&$minutes&&$r['minutes']>(float)$minutes)continue;
     $key=empty($r['provisional'])?'rows':'preview';
     if($limit!=='all' && count($result[$key])>=max(1,min(10,(int)$limit)))continue;
     $r['closeness']=proximity($r['road']??$r['straight'],$cfg['thresholds']??[]);

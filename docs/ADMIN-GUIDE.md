@@ -15,7 +15,7 @@ Peran berlaku pada semua klien aktif. Setiap pencarian, unggahan dan ekspor berl
 
 ## Undangan dan pemulihan
 
-1. Buka Administrasi. Periksa nama pada daftar sebelum memilih Undang pengguna. Undangan belum dapat dipakai masuk. Perintah invite-team mengabaikan akun lama. Semua akun baru dari daftar usulan mulai sebagai Recruiter tertunda. Tetapkan HR Lead hanya setelah konfirmasi jabatan.
+1. Buka Administrasi. Periksa nama pada daftar sebelum memilih Undang pengguna. Undangan belum dapat dipakai masuk. Atur SGM_INVITE_TEAM di CLI dengan nama yang disahkan, dipisahkan koma. Perintah invite-team mengabaikan akun lama. Semua akun baru dari daftar usulan mulai sebagai Recruiter tertunda. Tetapkan HR Lead hanya setelah konfirmasi jabatan.
 2. Cocokkan identitas melalui prosedur internal yang independen. Untuk mengubah peran, email resmi yang telah dibuktikan, atau status aktif, centang konfirmasi dan simpan. Perubahan mencabut sesi dan kode lama. Jangan mengesahkan akun berdasarkan pesan masuk saja.
 3. Setelah verifikasi, pilih Buat kode aktivasi atau Buat kode pemulihan. Serahkan sekali melalui kanal privat yang disetujui. Tutup kode segera. Jangan menyimpan, meneruskan, memotret atau memasukkannya ke URL. Penerbitan ulang membatalkan kode sebelumnya.
 4. Pemilik membuka Aktivasi akun atau masukkan kode di halaman masuk, lalu membuat sandi pribadi. Kode berlaku 15 menit, satu kali. Perubahan sandi biasa dilakukan di Akun dengan sandi sekarang. Semua sesi lama dicabut.

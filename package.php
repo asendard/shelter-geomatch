@@ -24,7 +24,7 @@ foreach(new RecursiveIteratorIterator(new RecursiveDirectoryIterator('vendor',Fi
 }
 if(trim(file_get_contents('template.csv'))!=='kode,lokasi')throw new RuntimeException('Templat berisi data.');
 if(!is_dir('dist'))mkdir('dist',0700);
-$dest='dist/shelter-geomatch-v1.0.zip';
+$dest='dist/shelter-geomatch-v1.0.1.zip';
 $zip=new ZipArchive();
 if($zip->open($dest,ZipArchive::CREATE|ZipArchive::OVERWRITE)!==true)throw new RuntimeException('ZIP');
 sort($files);

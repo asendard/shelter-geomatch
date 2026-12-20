@@ -1,4 +1,4 @@
-# Pemasangan manual v1.0
+# Pemasangan manual v1.0.1
 
 ## Prasyarat dan batas akses
 
@@ -14,10 +14,10 @@ Gunakan hosting perusahaan yang sudah disetujui dan tersedia tanpa biaya tambaha
 2. Unggah arsip dan checksum ke direktori rilis privat. Di Linux jalankan dari direktori unggahan
 
 ```sh
-sha256sum -c shelter-geomatch-v1.0.zip.sha256
-mkdir -p /srv/sgm/releases/v1.0
-unzip shelter-geomatch-v1.0.zip -d /srv/sgm/releases/v1.0
-cd /srv/sgm/releases/v1.0
+sha256sum -c shelter-geomatch-v1.0.1.zip.sha256
+mkdir -p /srv/sgm/releases/v1.0.1
+unzip shelter-geomatch-v1.0.1.zip -d /srv/sgm/releases/v1.0.1
+cd /srv/sgm/releases/v1.0.1
 ```
 
 3. Akun deploy memiliki berkas. Proses web hanya membaca kode dan vendor. Simpan direktori sementara upload, log PHP dan sesi khusus aplikasi di luar webroot dengan izin terbatas. Matikan display_errors, aktifkan log_errors dan zend.exception_ignore_args. Gunakan upload_max_filesize 5M, post_max_size 6M dan session.gc_maxlifetime 1800. Matikan halaman debug, daftar direktori dan pencatatan badan permintaan. Jangan log header otorisasi, cookie, kode atau URL Geoapify.
@@ -38,7 +38,7 @@ php setup.php check
 
 Migrasi 001 menambah status pin. Migrasi 002 menautkan baris lama ke J&T, membatasi nama unik per klien, menyiapkan JNE nonaktif, versi sesi, undangan, kode dan metadata audit. Jangan mengimpor schema.sql secara langsung. DDL MySQL bisa melakukan commit otomatis. Jika gagal, hentikan cutover dan gunakan prosedur restore.
 
-7. Pertahankan akun dan master yang ada. Untuk produksi kosong saja, setelah persetujuan pindahkan master.csv asli melalui kanal privat ke akar rilis dan jalankan `php setup.php master` sekali pada tabel kosong. Hasil tidak otomatis terverifikasi. Kembalikan CSV ke penyimpanan aman. Bila diizinkan pindahkan storage/review.json secara privat ke direktori storage di luar public untuk usulan J&T yang cocok nama dan URL. ZIP tidak berisi data maupun akun. Untuk staging kosong gunakan Tambah lokasi dengan data sintetis.
+7. Pertahankan akun dan master yang ada. Gunakan master.csv UTF-8 tanpa BOM dengan header persis name,region,maps_url,lat,lon dan kosongkan kedua koordinat bila belum ada. Untuk produksi kosong saja, setelah persetujuan pindahkan master.csv asli melalui kanal privat ke akar rilis dan jalankan `php setup.php master` sekali pada tabel kosong. Hasil tidak otomatis terverifikasi. Kembalikan CSV ke penyimpanan aman. Bila diizinkan pindahkan storage/review.json secara privat ke direktori storage di luar public untuk usulan J&T yang cocok nama dan URL. ZIP tidak berisi data maupun akun. Untuk staging kosong gunakan Tambah lokasi dengan data sintetis.
 8. Jika belum ada IT individual yang disahkan, operator terminal resmi dapat membuat satu akun. Di Bash nonaktifkan pelacakan perintah. Pemilik memasukkan sandi sendiri. Jangan menyimpan SGM_NEW_PASSWORD di pool FPM.
 
 ```bash
@@ -50,7 +50,7 @@ SGM_NEW_PASSWORD="$SGM_NEW_PASSWORD" php setup.php admin "$IT_ID"
 unset SGM_NEW_PASSWORD IT_ID
 ```
 
-Hanya untuk tim produksi yang disetujui, jalankan `php setup.php invite-team` sekali bila undangan belum dibuat. Akun lama dilewati. Ikuti [panduan IT](ADMIN-GUIDE.md).
+Isi SGM_INVITE_TEAM di sesi CLI dengan nama yang disetujui dipisahkan koma. Hanya untuk tim produksi yang disetujui, jalankan `php setup.php invite-team` sekali bila undangan belum dibuat. Akun lama dilewati. Ikuti [panduan IT](ADMIN-GUIDE.md).
 
 ## Webroot dan HTTPS
 
@@ -90,7 +90,7 @@ location ~* \.(php|sql|log|env|zip|bak|ini)$ { return 404; }
 location / { try_files $uri $uri/ =404; }
 ```
 
-Pada host baru jalankan `ln -s /srv/sgm/releases/v1.0 /srv/sgm/current`. Untuk peningkatan simpan target lama dan gunakan pergantian atomik sesuai [panduan restore](BACKUP-RESTORE.md). Periksa konfigurasi dengan nginx -t atau apachectl configtest lalu muat ulang layanan dan pool FPM.
+Pada host baru jalankan `ln -s /srv/sgm/releases/v1.0.1 /srv/sgm/current`. Untuk peningkatan simpan target lama dan gunakan pergantian atomik sesuai [panduan restore](BACKUP-RESTORE.md). Periksa konfigurasi dengan nginx -t atau apachectl configtest lalu muat ulang layanan dan pool FPM.
 
 ## Layanan opsional
 

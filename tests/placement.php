@@ -27,4 +27,16 @@ foreach([[$cell,$cell],[$cell,['source_index'=>1]+$other],[$cell,['time'=>null]+
 }
 $rank=rankGroups($origin,$groups,['routing'=>'mock','fetch'=>fn()=>['code'=>'Ok','distances'=>[[4000,1000,500]],'durations'=>[[600,120,60]]]],true);
 verify($rank['rows'][0]['road']==4&&$rank['preview'][0]['id']===3&&$rank['preview'][0]['minutes']==1);
+$sites=[];
+foreach([1,2,3] as $i)$sites[]=['id'=>$i,'lon'=>106.8+.01*$i]+$base;
+$config=['routing'=>'mock','fetch'=>fn()=>['code'=>'Ok','distances'=>[[6000,4000,5000]],'durations'=>[[60,180,120]]]];
+$ids=fn($filters)=>array_column(rankDC($origin,$sites,$filters+$config)['rows'],'id');
+verify($ids([])===[2,3,1]);
+verify($ids(['sort'=>'minutes'])===[1,3,2]);
+verify($ids(['sort'=>'straight','radius'=>2])===[1]);
+verify($ids(['radius'=>4])===[2]);
+verify($ids(['sort'=>'minutes','radius'=>5,'max_minutes'=>2,'recommendations'=>1])===[3]);
+verify($ids(['sort'=>'minutes','max_minutes'=>.5])===[]);
+$fallback=rankDC($origin,$sites,['routing'=>'','sort'=>'minutes','max_minutes'=>1,'radius'=>2]);
+verify(array_column($fallback['rows'],'id')===[1]&&str_contains($fallback['warning'],'tidak diterapkan'));
 echo "$n placement PASS\n";

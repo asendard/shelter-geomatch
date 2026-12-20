@@ -11,9 +11,15 @@
 <label>Jumlah hasil<select name="count"><?php foreach(['1','3','5','10','all'] as $n):?>
 <option value="<?=$n?>" <?=$n===$count?'selected':''?>><?=$n==='all'?'Semua':$n?></option>
 <?php endforeach;?></select></label>
-<label>Radius (km)<input type="number" min="0.01" step="any" max="5000" name="radius" value="<?=e($radius)?>" placeholder="Tanpa batas"></label>
+<label>Jarak maks. (km)<input type="number" min="0.01" step="any" max="5000" name="radius" value="<?=e($radius)?>" placeholder="Tanpa batas"></label>
 </div>
-<small>Radius dihitung dari jarak garis lurus.</small>
+<label>Urutkan menurut<select name="sort">
+<?php foreach(['road'=>'Jarak motor terdekat','minutes'=>'Waktu motor tercepat','straight'=>'Jarak garis lurus'] as $value=>$label):?>
+<option value="<?=$value?>" <?=$order===$value?'selected':''?>><?=$label?></option>
+<?php endforeach;?></select></label>
+<label id="minuteFilter" <?=$order==='minutes'?'':'hidden'?>>Waktu maks. (menit)
+<input type="number" min="1" max="10080" name="max_minutes" value="<?=e($maxMinutes)?>" placeholder="Tanpa batas"></label>
+<small>Batas km mengikuti jarak jalan untuk motor dan jarak garis lurus untuk pilihan lainnya.</small>
 <button id="preview">Cari rekomendasi →</button>
 </form>
 <small>Gunakan patokan umum. Teks dan titik rute dapat dikirim ke Geoapify. Hindari data pribadi.</small>

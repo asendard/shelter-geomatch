@@ -1,6 +1,6 @@
 # Migrasi 001
 
-Pertahankan database asli. schema.sql merekam baseline lama, dua baris pertama menunjuk nama historis. Gunakan setup.php migrate agar tabel dc dibuat pada DSN yang dipilih. Tidak ada rename atau penghapusan. Pastikan database target benar, kosong atau persis skema awal.
+Pertahankan database asli. schema.sql hanya mendefinisikan tabel awal pada database yang sudah dipilih. Gunakan setup.php migrate agar tabel dc dibuat pada DSN yang dipilih. Tidak ada rename atau penghapusan. Pastikan database target benar, kosong atau persis skema awal.
 
 1. Bekukan perubahan. Ikuti RUNBOOK untuk backup dan pemulihan ke salinan kosong. Simpan jumlah, checksum dan perbandingan data asli.
 2. Isi SGM_DSN, SGM_USER dan SGM_PASSWORD untuk salinan. Jalankan `php setup.php migrate` dua kali. Versi sukses dicatat pada sgm_migrations. MySQL melakukan implicit commit untuk DDL. Jika terputus sebagian, pulihkan ke skema baru sebelum mencoba ulang.
